@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -32,19 +33,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,10 +59,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,16 +76,22 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.launcher.data.wallpaper.SvgWallpaperLoader
 import com.example.launcher.domain.model.InstalledApp
 import com.example.launcher.domain.model.LauncherPreferences
+import com.example.launcher.domain.model.SvgWallpaperCatalog
+import com.example.launcher.domain.model.SvgWallpaperItem
+import com.example.launcher.domain.model.UpdateStatus
 import com.example.launcher.domain.model.WallpaperCatalog
 import com.example.launcher.domain.model.WallpaperPreset
 import com.example.ui.theme.AppleBlueDark
@@ -87,32 +102,49 @@ import com.example.ui.theme.AppleIndigoLight
 import com.example.ui.theme.AppleOrangeLight
 import com.example.ui.theme.ApplePinkLight
 
-private enum class SettingsSection {
+enum class SettingsSection {
     WALLPAPER,
     APPEARANCE,
     HIDDEN_APPS,
+    IOS_DEFAULTS,
+    SOFTWARE_UPDATE,
     LAUNCHER_INFO,
 }
 
 /**
  * Pantalla integrada "Pad Settings" con diseño split-view estilo iPadOS 18.
- * Incluye en la parte superior la opción destacada para establecer PadLauncher
- * como launcher predeterminado del sistema Android.
+ * Incluye acceso destacado arriba para fijar el Launcher predeterminado, galería SVG,
+ * configuración de camuflaje Safari / App Store y verificación oficial en GitHub.
  */
 @Composable
 fun IpadSettingsScreen(
     preferences: LauncherPreferences,
     allApps: List<InstalledApp>,
+    detectedBrowsers: List<InstalledApp>,
+    detectedStores: List<InstalledApp>,
+    updateStatus: UpdateStatus,
+    svgWallpaperLoader: SvgWallpaperLoader,
+    initialSection: SettingsSection = SettingsSection.WALLPAPER,
     onSelectWallpaper: (String) -> Unit,
+    onSelectSvgWallpaper: (String) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
+    onSetIosCamouflageEnabled: (Boolean) -> Unit,
+    onSelectPreferredBrowser: (String?) -> Unit,
+    onSelectPreferredStore: (String?) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onOpenOfficialReleaseInBrowser: () -> Unit,
     onOpenDefaultHomeSettings: () -> Unit,
     onOpenAndroidSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedSection by remember { mutableStateOf(SettingsSection.WALLPAPER) }
+    var selectedSection by remember { mutableStateOf(initialSection) }
     var hiddenAppsSearch by remember { mutableStateOf("") }
+
+    LaunchedEffect(initialSection) {
+        selectedSection = initialSection
+    }
 
     val isDark = preferences.isDarkMode
     val accentBlue = if (isDark) AppleBlueDark else AppleBlueLight
@@ -134,7 +166,7 @@ fun IpadSettingsScreen(
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .widthIn(max = 1040.dp)
+                .widthIn(max = 1060.dp)
                 .fillMaxSize()
                 .shadow(24.dp, windowShape)
                 .clip(windowShape)
@@ -150,18 +182,19 @@ fun IpadSettingsScreen(
                     onClick = {},
                 ),
         ) {
-            val isWideLayout = maxWidth >= 660.dp
+            val isWideLayout = maxWidth >= 680.dp
 
             if (isWideLayout) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     SettingsSidebar(
                         selectedSection = selectedSection,
                         hiddenCount = preferences.hiddenPackages.size,
+                        updateAvailable = updateStatus.isUpdateAvailable,
                         accentColor = accentBlue,
                         onSelectSection = { selectedSection = it },
                         onDismiss = onDismiss,
                         modifier = Modifier
-                            .width(276.dp)
+                            .width(292.dp)
                             .fillMaxHeight(),
                     )
 
@@ -179,7 +212,6 @@ fun IpadSettingsScreen(
                             .background(MaterialTheme.colorScheme.background)
                             .padding(22.dp),
                     ) {
-                        // Opción destacada arriba en Pad Settings
                         DefaultLauncherTopBanner(
                             accentColor = accentBlue,
                             onClick = onOpenDefaultHomeSettings,
@@ -189,11 +221,21 @@ fun IpadSettingsScreen(
                             selectedSection = selectedSection,
                             preferences = preferences,
                             allApps = allApps,
+                            detectedBrowsers = detectedBrowsers,
+                            detectedStores = detectedStores,
+                            updateStatus = updateStatus,
+                            svgWallpaperLoader = svgWallpaperLoader,
                             hiddenAppsSearch = hiddenAppsSearch,
                             onHiddenAppsSearchChange = { hiddenAppsSearch = it },
                             onSelectWallpaper = onSelectWallpaper,
+                            onSelectSvgWallpaper = onSelectSvgWallpaper,
                             onSetDarkMode = onSetDarkMode,
                             onTogglePackageHidden = onTogglePackageHidden,
+                            onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
+                            onSelectPreferredBrowser = onSelectPreferredBrowser,
+                            onSelectPreferredStore = onSelectPreferredStore,
+                            onCheckUpdates = onCheckUpdates,
+                            onOpenOfficialReleaseInBrowser = onOpenOfficialReleaseInBrowser,
                             onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
                             onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
                             modifier = Modifier
@@ -225,11 +267,21 @@ fun IpadSettingsScreen(
                             selectedSection = selectedSection,
                             preferences = preferences,
                             allApps = allApps,
+                            detectedBrowsers = detectedBrowsers,
+                            detectedStores = detectedStores,
+                            updateStatus = updateStatus,
+                            svgWallpaperLoader = svgWallpaperLoader,
                             hiddenAppsSearch = hiddenAppsSearch,
                             onHiddenAppsSearchChange = { hiddenAppsSearch = it },
                             onSelectWallpaper = onSelectWallpaper,
+                            onSelectSvgWallpaper = onSelectSvgWallpaper,
                             onSetDarkMode = onSetDarkMode,
                             onTogglePackageHidden = onTogglePackageHidden,
+                            onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
+                            onSelectPreferredBrowser = onSelectPreferredBrowser,
+                            onSelectPreferredStore = onSelectPreferredStore,
+                            onCheckUpdates = onCheckUpdates,
+                            onOpenOfficialReleaseInBrowser = onOpenOfficialReleaseInBrowser,
                             onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
                             onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
                             modifier = Modifier
@@ -309,6 +361,7 @@ private fun DefaultLauncherTopBanner(
 private fun SettingsSidebar(
     selectedSection: SettingsSection,
     hiddenCount: Int,
+    updateAvailable: Boolean,
     accentColor: Color,
     onSelectSection: (SettingsSection) -> Unit,
     onDismiss: () -> Unit,
@@ -317,6 +370,7 @@ private fun SettingsSidebar(
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 20.dp),
     ) {
         Row(
@@ -345,7 +399,7 @@ private fun SettingsSidebar(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         SidebarItem(
             title = stringResource(R.string.settings_cat_wallpaper),
@@ -372,6 +426,18 @@ private fun SettingsSidebar(
         Spacer(modifier = Modifier.height(6.dp))
 
         SidebarItem(
+            title = stringResource(R.string.settings_cat_ios_defaults),
+            icon = Icons.Rounded.Explore,
+            iconTintBg = AppleBlueLight,
+            selected = selectedSection == SettingsSection.IOS_DEFAULTS,
+            accentColor = accentColor,
+            testTag = "settings_nav_ios_defaults",
+            onClick = { onSelectSection(SettingsSection.IOS_DEFAULTS) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        SidebarItem(
             title = stringResource(R.string.settings_cat_hidden_apps),
             badge = if (hiddenCount > 0) hiddenCount.toString() else null,
             icon = Icons.Rounded.VisibilityOff,
@@ -385,9 +451,23 @@ private fun SettingsSidebar(
         Spacer(modifier = Modifier.height(6.dp))
 
         SidebarItem(
+            title = stringResource(R.string.settings_cat_software_update),
+            badge = if (updateAvailable) "1" else null,
+            badgeHighlight = updateAvailable,
+            icon = Icons.Rounded.SystemUpdate,
+            iconTintBg = AppleGreenLight,
+            selected = selectedSection == SettingsSection.SOFTWARE_UPDATE,
+            accentColor = accentColor,
+            testTag = "settings_nav_software_update",
+            onClick = { onSelectSection(SettingsSection.SOFTWARE_UPDATE) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        SidebarItem(
             title = stringResource(R.string.settings_cat_launcher),
             icon = Icons.Rounded.Info,
-            iconTintBg = AppleBlueLight,
+            iconTintBg = Color(0xFF64748B),
             selected = selectedSection == SettingsSection.LAUNCHER_INFO,
             accentColor = accentColor,
             testTag = "settings_nav_launcher",
@@ -405,6 +485,7 @@ private fun SidebarItem(
     accentColor: Color,
     testTag: String,
     badge: String? = null,
+    badgeHighlight: Boolean = false,
     onClick: () -> Unit,
 ) {
     val containerColor = if (selected) accentColor else Color.Transparent
@@ -449,19 +530,22 @@ private fun SidebarItem(
         )
 
         if (badge != null) {
+            val badgeBg = when {
+                badgeHighlight && !selected -> AppleOrangeLight
+                selected -> Color.White.copy(alpha = 0.25f)
+                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+            }
+            val badgeText = if (badgeHighlight && !selected) Color.White else textColor
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(
-                        if (selected) Color.White.copy(alpha = 0.25f)
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                    )
+                    .background(badgeBg)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = badge,
                     style = MaterialTheme.typography.labelSmall,
-                    color = textColor,
+                    color = badgeText,
                 )
             }
         }
@@ -498,13 +582,13 @@ private fun CompactSettingsHeader(
         Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(
                 SettingsSection.WALLPAPER to R.string.settings_cat_wallpaper,
                 SettingsSection.APPEARANCE to R.string.settings_cat_appearance,
-                SettingsSection.HIDDEN_APPS to R.string.settings_cat_hidden_apps,
-                SettingsSection.LAUNCHER_INFO to R.string.settings_cat_launcher,
+                SettingsSection.IOS_DEFAULTS to R.string.settings_cat_ios_defaults,
+                SettingsSection.SOFTWARE_UPDATE to R.string.settings_cat_software_update,
             ).forEach { (section, labelRes) ->
                 val active = section == selectedSection
                 Box(
@@ -537,11 +621,21 @@ private fun SettingsDetailPane(
     selectedSection: SettingsSection,
     preferences: LauncherPreferences,
     allApps: List<InstalledApp>,
+    detectedBrowsers: List<InstalledApp>,
+    detectedStores: List<InstalledApp>,
+    updateStatus: UpdateStatus,
+    svgWallpaperLoader: SvgWallpaperLoader,
     hiddenAppsSearch: String,
     onHiddenAppsSearchChange: (String) -> Unit,
     onSelectWallpaper: (String) -> Unit,
+    onSelectSvgWallpaper: (String) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
+    onSetIosCamouflageEnabled: (Boolean) -> Unit,
+    onSelectPreferredBrowser: (String?) -> Unit,
+    onSelectPreferredStore: (String?) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onOpenOfficialReleaseInBrowser: () -> Unit,
     onOpenDefaultHomeSettings: () -> Unit,
     onOpenAndroidSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -550,8 +644,11 @@ private fun SettingsDetailPane(
         when (selectedSection) {
             SettingsSection.WALLPAPER -> WallpaperSettingsPane(
                 selectedWallpaperId = preferences.wallpaperId,
+                selectedSvgAsset = preferences.svgWallpaperAsset,
+                svgWallpaperLoader = svgWallpaperLoader,
                 isDarkMode = preferences.isDarkMode,
                 onSelectWallpaper = onSelectWallpaper,
+                onSelectSvgWallpaper = onSelectSvgWallpaper,
             )
 
             SettingsSection.APPEARANCE -> AppearanceSettingsPane(
@@ -568,6 +665,22 @@ private fun SettingsDetailPane(
                 onToggleHidden = onTogglePackageHidden,
             )
 
+            SettingsSection.IOS_DEFAULTS -> IosDefaultsSettingsPane(
+                preferences = preferences,
+                detectedBrowsers = detectedBrowsers,
+                detectedStores = detectedStores,
+                onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
+                onSelectPreferredBrowser = onSelectPreferredBrowser,
+                onSelectPreferredStore = onSelectPreferredStore,
+            )
+
+            SettingsSection.SOFTWARE_UPDATE -> SoftwareUpdateSettingsPane(
+                updateStatus = updateStatus,
+                isDarkMode = preferences.isDarkMode,
+                onCheckUpdates = onCheckUpdates,
+                onOpenOfficialReleaseInBrowser = onOpenOfficialReleaseInBrowser,
+            )
+
             SettingsSection.LAUNCHER_INFO -> LauncherInfoPane(
                 isDarkMode = preferences.isDarkMode,
                 onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
@@ -580,8 +693,11 @@ private fun SettingsDetailPane(
 @Composable
 private fun WallpaperSettingsPane(
     selectedWallpaperId: String,
+    selectedSvgAsset: String?,
+    svgWallpaperLoader: SvgWallpaperLoader,
     isDarkMode: Boolean,
     onSelectWallpaper: (String) -> Unit,
+    onSelectSvgWallpaper: (String) -> Unit,
 ) {
     val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
 
@@ -597,7 +713,7 @@ private fun WallpaperSettingsPane(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 165.dp),
@@ -606,6 +722,36 @@ private fun WallpaperSettingsPane(
             contentPadding = PaddingValues(bottom = 12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_svg_section),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+
+            items(
+                items = SvgWallpaperCatalog.items,
+                key = { "svg_${it.fileName}" },
+            ) { item ->
+                SvgWallpaperPreviewCard(
+                    item = item,
+                    svgWallpaperLoader = svgWallpaperLoader,
+                    isSelected = selectedSvgAsset == item.fileName,
+                    accentColor = accentBlue,
+                    onClick = { onSelectSvgWallpaper(item.fileName) },
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_gradients_section),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+
             items(
                 items = WallpaperCatalog.presets,
                 key = { it.id },
@@ -613,12 +759,91 @@ private fun WallpaperSettingsPane(
                 WallpaperPreviewCard(
                     preset = preset,
                     isDarkMode = isDarkMode,
-                    isSelected = preset.id == selectedWallpaperId,
+                    isSelected = selectedSvgAsset == null && preset.id == selectedWallpaperId,
                     accentColor = accentBlue,
                     onClick = { onSelectWallpaper(preset.id) },
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SvgWallpaperPreviewCard(
+    item: SvgWallpaperItem,
+    svgWallpaperLoader: SvgWallpaperLoader,
+    isSelected: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+) {
+    val cardShape = RoundedCornerShape(18.dp)
+    var previewBitmap by remember(item.fileName) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(item.fileName) {
+        previewBitmap = svgWallpaperLoader.loadSvgBitmap(item.fileName, 400, 250)
+    }
+
+    Column(
+        modifier = Modifier
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = if (isSelected) 2.5.dp else 1.dp,
+                color = if (isSelected) accentColor else MaterialTheme.colorScheme.outlineVariant,
+                shape = cardShape,
+            )
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+            .testTag("svg_wallpaper_card_${item.fileName}"),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(86.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (previewBitmap != null) {
+                Image(
+                    bitmap = previewBitmap!!,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(22.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = item.subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -700,6 +925,316 @@ private fun WallpaperPreviewCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun IosDefaultsSettingsPane(
+    preferences: LauncherPreferences,
+    detectedBrowsers: List<InstalledApp>,
+    detectedStores: List<InstalledApp>,
+    onSetIosCamouflageEnabled: (Boolean) -> Unit,
+    onSelectPreferredBrowser: (String?) -> Unit,
+    onSelectPreferredStore: (String?) -> Unit,
+) {
+    val greenAccent = if (preferences.isDarkMode) AppleGreenDark else AppleGreenLight
+    val accentBlue = if (preferences.isDarkMode) AppleBlueDark else AppleBlueLight
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_ios_defaults_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = stringResource(R.string.settings_ios_defaults_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Interruptor general de camuflaje Safari / App Store
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_ios_camouflage_toggle),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = preferences.iosCamouflageEnabled,
+                onCheckedChange = onSetIosCamouflageEnabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = greenAccent,
+                ),
+                modifier = Modifier.testTag("ios_camouflage_switch"),
+            )
+        }
+
+        // Selector de navegador real para Safari
+        DefaultTargetSelectorCard(
+            title = stringResource(R.string.settings_ios_pick_browser),
+            drawableIconRes = R.drawable.ic_ios_safari,
+            apps = detectedBrowsers,
+            selectedPackage = preferences.preferredBrowserPackage ?: detectedBrowsers.firstOrNull()?.packageName,
+            accentColor = accentBlue,
+            onSelectPackage = onSelectPreferredBrowser,
+        )
+
+        // Selector de tienda real para App Store
+        DefaultTargetSelectorCard(
+            title = stringResource(R.string.settings_ios_pick_store),
+            drawableIconRes = R.drawable.ic_ios_app_store,
+            apps = detectedStores,
+            selectedPackage = preferences.preferredStorePackage ?: detectedStores.firstOrNull()?.packageName,
+            accentColor = accentBlue,
+            onSelectPackage = onSelectPreferredStore,
+        )
+    }
+}
+
+@Composable
+private fun DefaultTargetSelectorCard(
+    title: String,
+    drawableIconRes: Int,
+    apps: List<InstalledApp>,
+    selectedPackage: String?,
+    accentColor: Color,
+    onSelectPackage: (String?) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(18.dp),
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Image(
+                painter = painterResource(id = drawableIconRes),
+                contentDescription = title,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+        if (apps.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_ios_none_detected),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            apps.forEach { app ->
+                val isSelected = app.packageName == selectedPackage
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSelected) accentColor.copy(alpha = 0.10f) else Color.Transparent
+                        )
+                        .clickable { onSelectPackage(app.packageName) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (app.iconBitmap != null) {
+                        Image(
+                            bitmap = app.iconBitmap,
+                            contentDescription = app.label,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = app.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = app.packageName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = { onSelectPackage(app.packageName) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoftwareUpdateSettingsPane(
+    updateStatus: UpdateStatus,
+    isDarkMode: Boolean,
+    onCheckUpdates: () -> Unit,
+    onOpenOfficialReleaseInBrowser: () -> Unit,
+) {
+    val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+    val greenAccent = if (isDarkMode) AppleGreenDark else AppleGreenLight
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_update_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(20.dp),
+                )
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (updateStatus.isUpdateAvailable) AppleOrangeLight.copy(alpha = 0.16f)
+                            else greenAccent.copy(alpha = 0.16f)
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = if (updateStatus.isUpdateAvailable) AppleOrangeLight else greenAccent,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (updateStatus.isUpdateAvailable) {
+                            "${stringResource(R.string.settings_update_available_title)} (${updateStatus.latestVersion.orEmpty()})"
+                        } else {
+                            stringResource(R.string.settings_update_up_to_date)
+                        },
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "PadLauncher v${updateStatus.currentVersion}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.settings_update_security_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onCheckUpdates,
+                    enabled = !updateStatus.isChecking,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.testTag("settings_check_updates_button"),
+                ) {
+                    if (updateStatus.isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.settings_update_check_now))
+                }
+
+                Button(
+                    onClick = onOpenOfficialReleaseInBrowser,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentBlue,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.testTag("settings_download_github_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.settings_update_download_github))
+                }
+            }
+        }
     }
 }
 

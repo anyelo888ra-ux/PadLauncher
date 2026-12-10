@@ -3,6 +3,7 @@ package com.example.launcher.ui.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,8 +12,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,11 +28,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.launcher.domain.model.InstalledApp
+import com.example.R
+import com.example.launcher.domain.model.DesktopAppPresentation
 import com.example.ui.theme.GlassDarkBorder
 import com.example.ui.theme.GlassDarkSurface
 import com.example.ui.theme.GlassLightBorder
@@ -37,17 +44,19 @@ import com.example.ui.theme.GlassLightSurface
 
 /**
  * Dock inferior flotante y translúcido estilo iPadOS 18 con acceso rápido a:
- * - Aplicaciones principales reales instaladas
- * - Ajustes integrados
- * - Siri (esfera brillante)
+ * - Aplicaciones principales (incluyendo Safari / App Store camuflados si está activo)
+ * - Cámara estilo iPhone
+ * - Pad Settings
+ * - Siri local
  * - Cajón / Biblioteca de aplicaciones
  */
 @Composable
 fun FloatingDock(
-    pinnedApps: List<InstalledApp>,
+    pinnedApps: List<DesktopAppPresentation>,
     isDarkMode: Boolean,
     iconSize: Dp = 54.dp,
-    onLaunchApp: (InstalledApp) -> Unit,
+    onLaunchApp: (DesktopAppPresentation) -> Unit,
+    onOpenCamera: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSiri: () -> Unit,
     onOpenAppLibrary: () -> Unit,
@@ -74,13 +83,12 @@ fun FloatingDock(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Apps principales reales
-        pinnedApps.forEach { app ->
-            DesktopAppTile(
-                app = app,
+        pinnedApps.forEach { item ->
+            DesktopPresentationTile(
+                presentation = item,
                 iconSize = iconSize,
                 showLabel = false,
-                onClick = { onLaunchApp(app) },
+                onClick = { onLaunchApp(item) },
             )
         }
 
@@ -94,7 +102,27 @@ fun FloatingDock(
             )
         }
 
-        // Accesos integrados del sistema: Ajustes, Siri y Biblioteca de Apps
+        DockSystemButton(
+            testTag = "dock_camera_button",
+            onClick = onOpenCamera,
+        ) {
+            val shape = RoundedCornerShape((iconSize.value * 0.24f).dp)
+            Box(
+                modifier = Modifier
+                    .size(iconSize)
+                    .shadow(8.dp, shape)
+                    .clip(shape)
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), shape),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_ios_camera),
+                    contentDescription = stringResource(R.string.camera_app_name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
         DockSystemButton(
             testTag = "dock_settings_button",
             onClick = onOpenSettings,

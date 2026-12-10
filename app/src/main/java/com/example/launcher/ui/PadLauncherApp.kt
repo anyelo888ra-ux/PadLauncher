@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,15 +34,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.launcher.domain.model.DesktopOverlay
+import com.example.launcher.ui.camera.IosCameraScreen
 import com.example.launcher.ui.components.AppLibraryOverlay
 import com.example.launcher.ui.components.ControlCenterOverlay
 import com.example.launcher.ui.components.DesktopGridPager
 import com.example.launcher.ui.components.FloatingDock
+import com.example.launcher.ui.components.GitHubUpdateAlertDialog
 import com.example.launcher.ui.components.HomeIndicatorBar
 import com.example.launcher.ui.components.IosStatusBar
+import com.example.launcher.ui.components.OutdatedLauncherWatermark
 import com.example.launcher.ui.components.SiriBottomPanel
 import com.example.launcher.ui.components.WallpaperCanvas
 import com.example.launcher.ui.settings.IpadSettingsScreen
+import com.example.launcher.ui.settings.SettingsSection
 import com.example.launcher.ui.state.LauncherViewModel
 import com.example.ui.theme.PadLauncherTheme
 
@@ -53,6 +58,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
 
     var currentDesktopPage by remember { mutableIntStateOf(0) }
     var homeScrollTrigger by remember { mutableIntStateOf(0) }
+    var requestedSettingsSection by remember { mutableStateOf(SettingsSection.WALLPAPER) }
 
     // Aplica el brillo configurado desde el Centro de Control a la ventana del Launcher
     LaunchedEffect(uiState.controlCenterState.brightnessFraction) {
@@ -72,6 +78,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
 
     BackHandler(enabled = true) {
         when {
+            uiState.showUpdateAlert -> viewModel.dismissUpdateAlert()
             uiState.activeOverlay != DesktopOverlay.None -> viewModel.closeOverlay()
             currentDesktopPage > 0 -> homeScrollTrigger++
         }
@@ -79,9 +86,11 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
 
     PadLauncherTheme(darkTheme = uiState.preferences.isDarkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 1. Fondo degradado dinámico estilo iOS 18
+            // 1. Fondo vectorial SVG iOS 18 o degradado dinámico
             WallpaperCanvas(
                 preset = uiState.currentWallpaper,
+                svgWallpaperAsset = uiState.preferences.svgWallpaperAsset,
+                svgWallpaperLoader = viewModel.svgWallpaperLoader,
                 isDarkMode = uiState.preferences.isDarkMode,
             )
 
@@ -104,10 +113,14 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     isLoading = uiState.isLoadingApps,
                     homeScrollTrigger = homeScrollTrigger,
                     onCurrentPageChange = { currentDesktopPage = it },
-                    onOpenPadSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
-                    onLaunchApp = viewModel::launchApp,
-                    onHideApp = { app -> viewModel.hidePackageFromDesktop(app.packageName) },
-                    onOpenAppInfo = { app -> viewModel.openAppInfo(app.packageName) },
+                    onOpenPadSettings = {
+                        requestedSettingsSection = SettingsSection.WALLPAPER
+                        viewModel.openOverlay(DesktopOverlay.Settings)
+                    },
+                    onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
+                    onLaunchApp = viewModel::launchPresentation,
+                    onHideApp = { item -> viewModel.hidePackageFromDesktop(item.sourceApp.packageName) },
+                    onOpenAppInfo = { item -> viewModel.openAppInfo(item.sourceApp.packageName) },
                     modifier = Modifier.weight(1f),
                 )
 
@@ -116,8 +129,12 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 FloatingDock(
                     pinnedApps = uiState.dockApps,
                     isDarkMode = uiState.preferences.isDarkMode,
-                    onLaunchApp = viewModel::launchApp,
-                    onOpenSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
+                    onLaunchApp = viewModel::launchPresentation,
+                    onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
+                    onOpenSettings = {
+                        requestedSettingsSection = SettingsSection.WALLPAPER
+                        viewModel.openOverlay(DesktopOverlay.Settings)
+                    },
                     onOpenSiri = { viewModel.openOverlay(DesktopOverlay.SiriPanel) },
                     onOpenAppLibrary = { viewModel.openOverlay(DesktopOverlay.AppLibrary) },
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -136,6 +153,19 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
+            // Marca de agua discreta persistente si el launcher está desactualizado respecto a GitHub
+            if (uiState.updateStatus.isUpdateAvailable && uiState.activeOverlay == DesktopOverlay.None) {
+                OutdatedLauncherWatermark(
+                    onClick = {
+                        requestedSettingsSection = SettingsSection.SOFTWARE_UPDATE
+                        viewModel.openOverlay(DesktopOverlay.Settings)
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 22.dp, bottom = 18.dp),
+                )
+            }
+
             // 3. Centro de Control desplegable desde la esquina superior derecha
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.ControlCenter,
@@ -150,13 +180,27 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     onVolumeChange = viewModel::setVolumeFraction,
                     onToggleMute = viewModel::toggleMuteVolume,
                     onBrightnessChange = viewModel::setBrightnessFraction,
-                    onOpenPadSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
+                    onOpenPadSettings = {
+                        requestedSettingsSection = SettingsSection.WALLPAPER
+                        viewModel.openOverlay(DesktopOverlay.Settings)
+                    },
                     onOpenAndroidSettings = viewModel::openAndroidSystemSettings,
                     onDismiss = viewModel::closeOverlay,
                 )
             }
 
-            // 4. Pad Settings integrado estilo Apple (split-view)
+            // 4. Cámara estilo iPhone (CameraX)
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.Camera,
+                enter = fadeIn() + scaleIn(initialScale = 0.96f),
+                exit = fadeOut() + scaleOut(targetScale = 0.96f),
+            ) {
+                IosCameraScreen(
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 5. Pad Settings integrado estilo Apple (split-view)
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.Settings,
                 enter = fadeIn() + scaleIn(initialScale = 0.94f),
@@ -165,16 +209,27 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 IpadSettingsScreen(
                     preferences = uiState.preferences,
                     allApps = uiState.allApps,
+                    detectedBrowsers = uiState.detectedBrowsers,
+                    detectedStores = uiState.detectedStores,
+                    updateStatus = uiState.updateStatus,
+                    svgWallpaperLoader = viewModel.svgWallpaperLoader,
+                    initialSection = requestedSettingsSection,
                     onSelectWallpaper = viewModel::selectWallpaper,
+                    onSelectSvgWallpaper = viewModel::selectSvgWallpaper,
                     onSetDarkMode = viewModel::setDarkMode,
                     onTogglePackageHidden = viewModel::setPackageHidden,
+                    onSetIosCamouflageEnabled = viewModel::setIosCamouflageEnabled,
+                    onSelectPreferredBrowser = viewModel::setPreferredBrowser,
+                    onSelectPreferredStore = viewModel::setPreferredStore,
+                    onCheckUpdates = { viewModel.checkForUpdates(showAlertIfFound = false) },
+                    onOpenOfficialReleaseInBrowser = viewModel::openOfficialReleaseInBrowser,
                     onOpenDefaultHomeSettings = viewModel::openDefaultHomeSettings,
                     onOpenAndroidSystemSettings = viewModel::openAndroidSystemSettings,
                     onDismiss = viewModel::closeOverlay,
                 )
             }
 
-            // 5. Biblioteca de Aplicaciones (cajón completo con buscador)
+            // 6. Biblioteca de Aplicaciones (cajón completo con buscador)
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.AppLibrary,
                 enter = fadeIn() + scaleIn(initialScale = 0.95f),
@@ -190,7 +245,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
-            // 6. Panel inferior funcional de Siri local con pestaña Entrenar Siri
+            // 7. Panel inferior funcional de Siri local con pestaña Entrenar Siri
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.SiriPanel,
                 enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
@@ -204,6 +259,23 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     onTrainRule = viewModel::trainSiriRule,
                     onDeleteRule = viewModel::deleteSiriRule,
                     onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 8. Alerta oficial de actualización estilo iOS
+            AnimatedVisibility(
+                visible = uiState.showUpdateAlert && uiState.updateStatus.isUpdateAvailable,
+                enter = fadeIn() + scaleIn(initialScale = 0.94f),
+                exit = fadeOut() + scaleOut(targetScale = 0.94f),
+            ) {
+                GitHubUpdateAlertDialog(
+                    latestVersion = uiState.updateStatus.latestVersion.orEmpty(),
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    onDownloadOfficial = {
+                        viewModel.dismissUpdateAlert()
+                        viewModel.openOfficialReleaseInBrowser()
+                    },
+                    onDismiss = viewModel::dismissUpdateAlert,
                 )
             }
 

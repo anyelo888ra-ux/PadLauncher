@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <linearGradient id="sunsetBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F97316" />
+      <stop offset="48%" stop-color="#E11D48" />
+      <stop offset="100%" stop-color="#5B21B6" />
+    </linearGradient>
+    <radialGradient id="sunOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#FB923C" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="violetOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.78" />
+      <stop offset="60%" stop-color="#7C3AED" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="dune" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0.28" />
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sunsetBg)" />
+  <circle cx="420" cy="240" r="540" fill="url(#sunOrb)" />
+  <circle cx="1260" cy="720" r="560" fill="url(#violetOrb)" />
+  <path d="M-80,740 C380,480 760,820 1200,520 C1420,370 1560,460 1720,390 L1720,1040 L-80,1040 Z" fill="url(#dune)" />
+  <ellipse cx="980" cy="300" rx="460" ry="220" transform="rotate(14 980 300)" fill="url(#sunOrb)" opacity="0.40" />
+</svg>

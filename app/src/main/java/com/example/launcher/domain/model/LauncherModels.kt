@@ -2,6 +2,7 @@ package com.example.launcher.domain.model
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import com.example.BuildConfig
 
 /**
  * Representa una aplicación real instalada en el dispositivo y descubierta vía PackageManager.
@@ -14,6 +15,60 @@ data class InstalledApp(
     val isSystemApp: Boolean,
 )
 
+enum class CamouflageRole {
+    NONE,
+    SAFARI,
+    APP_STORE,
+}
+
+/**
+ * Representación visual de un ícono en el escritorio/dock (real o camuflado estilo iOS).
+ */
+data class DesktopAppPresentation(
+    val sourceApp: InstalledApp,
+    val displayLabel: String,
+    val camouflageRole: CamouflageRole,
+    val launchPackageName: String,
+)
+
+data class SvgWallpaperItem(
+    val fileName: String,
+    val title: String,
+    val subtitle: String,
+)
+
+object SvgWallpaperCatalog {
+    const val DEFAULT_SVG = "ios18_liquid_blue.svg"
+
+    val items: List<SvgWallpaperItem> = listOf(
+        SvgWallpaperItem(
+            fileName = "ios18_liquid_blue.svg",
+            title = "iOS 18 Liquid Blue",
+            subtitle = "Ondas vítreas azules",
+        ),
+        SvgWallpaperItem(
+            fileName = "ipados_sunset_mesh.svg",
+            title = "iPadOS Sunset Mesh",
+            subtitle = "Malla coral y violeta",
+        ),
+        SvgWallpaperItem(
+            fileName = "midnight_aurora_dark.svg",
+            title = "Midnight Aurora",
+            subtitle = "Aurora nocturna OLED",
+        ),
+        SvgWallpaperItem(
+            fileName = "titanium_abstract.svg",
+            title = "Titanium Abstract",
+            subtitle = "Geometría titanio pro",
+        ),
+        SvgWallpaperItem(
+            fileName = "emerald_glass_wave.svg",
+            title = "Emerald Glass",
+            subtitle = "Cristal esmeralda y cian",
+        ),
+    )
+}
+
 /**
  * Regla personalizada de pregunta/respuesta entrenada por el usuario y persistida en SharedPreferences.
  */
@@ -23,22 +78,26 @@ data class SiriTrainingRule(
     val answer: String,
 )
 
-/**
- * Mensaje dentro de la conversación local de Siri.
- */
 data class SiriMessage(
     val id: String,
     val text: String,
     val isFromUser: Boolean,
 )
 
-/**
- * Estado del Centro de Control rápido (volumen multimedia y brillo de ventana).
- */
 data class ControlCenterState(
     val volumeFraction: Float = 0.6f,
     val isMuted: Boolean = false,
     val brightnessFraction: Float = 0.75f,
+)
+
+data class UpdateStatus(
+    val currentVersion: String = BuildConfig.VERSION_NAME,
+    val latestVersion: String? = null,
+    val releaseUrl: String = "https://github.com/anyelo888ra-ux/PadLauncher/releases/latest",
+    val releaseNotes: String = "",
+    val isUpdateAvailable: Boolean = false,
+    val isChecking: Boolean = false,
+    val checkCompleted: Boolean = false,
 )
 
 /**
@@ -46,15 +105,16 @@ data class ControlCenterState(
  */
 data class LauncherPreferences(
     val wallpaperId: String = WallpaperCatalog.DEFAULT_ID,
+    val svgWallpaperAsset: String? = SvgWallpaperCatalog.DEFAULT_SVG,
     val isDarkMode: Boolean = false,
     val hiddenPackages: Set<String> = emptySet(),
     val siriRules: List<SiriTrainingRule> = emptyList(),
     val brightnessFraction: Float = 0.75f,
+    val iosCamouflageEnabled: Boolean = true,
+    val preferredBrowserPackage: String? = null,
+    val preferredStorePackage: String? = null,
 )
 
-/**
- * Estado del sistema en tiempo real para la barra superior estilo iPadOS 18.
- */
 data class SystemStatus(
     val timeText: String = "--:--",
     val dateText: String = "",
@@ -63,20 +123,15 @@ data class SystemStatus(
     val isWifiConnected: Boolean = true,
 )
 
-/**
- * Capas superpuestas / aplicaciones integradas del launcher.
- */
 sealed interface DesktopOverlay {
     data object None : DesktopOverlay
     data object Settings : DesktopOverlay
     data object AppLibrary : DesktopOverlay
     data object SiriPanel : DesktopOverlay
     data object ControlCenter : DesktopOverlay
+    data object Camera : DesktopOverlay
 }
 
-/**
- * Definición de un fondo degradado estilo iOS 18 / iPadOS 18 con variantes Claro y Oscuro.
- */
 data class WallpaperPreset(
     val id: String,
     val name: String,

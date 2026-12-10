@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <linearGradient id="nightSky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#020617" />
+      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E1B4B" />
+    </linearGradient>
+    <radialGradient id="auroraTeal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.82" />
+      <stop offset="50%" stop-color="#0EA5E9" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="auroraMagenta" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.68" />
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="veil" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.28" />
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.18" />
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#nightSky)" />
+  <ellipse cx="620" cy="360" rx="680" ry="320" transform="rotate(-15 620 360)" fill="url(#auroraTeal)" />
+  <ellipse cx="1140" cy="640" rx="580" ry="300" transform="rotate(12 1140 640)" fill="url(#auroraMagenta)" />
+  <path d="M-120,560 C320,240 680,680 1120,300 C1380,80 1540,220 1720,160 L1720,760 C1320,880 940,560 480,820 C220,960 -40,860 -120,820 Z" fill="url(#veil)" />
+</svg>

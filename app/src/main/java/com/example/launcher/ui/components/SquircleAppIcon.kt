@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,16 +59,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.launcher.domain.model.CamouflageRole
+import com.example.launcher.domain.model.DesktopAppPresentation
 import com.example.launcher.domain.model.InstalledApp
 
 /**
- * Ícono de aplicación estilo iPadOS 18 ("squircle" redondeado) con animación elástica al tocar
- * y menú contextual opcional al mantener pulsado.
+ * Ícono de aplicación estilo iPadOS 18 ("squircle" redondeado) con soporte para
+ * camuflaje dinámico Safari / App Store.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DesktopAppTile(
-    app: InstalledApp,
+fun DesktopPresentationTile(
+    presentation: DesktopAppPresentation,
     iconSize: Dp = 66.dp,
     showLabel: Boolean = true,
     onClick: () -> Unit,
@@ -111,7 +114,7 @@ fun DesktopAppTile(
                     } else null,
                 )
                 .padding(horizontal = 6.dp, vertical = 4.dp)
-                .testTag("app_tile_${app.packageName}"),
+                .testTag("app_tile_${presentation.sourceApp.packageName}"),
         ) {
             Box(
                 modifier = Modifier
@@ -131,27 +134,48 @@ fun DesktopAppTile(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (app.iconBitmap != null) {
-                    Image(
-                        bitmap = app.iconBitmap,
-                        contentDescription = app.label,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Apps,
-                        contentDescription = app.label,
-                        tint = Color(0xFF0A84FF),
-                        modifier = Modifier.size(iconSize * 0.55f),
-                    )
+                when (presentation.camouflageRole) {
+                    CamouflageRole.SAFARI -> {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_ios_safari),
+                            contentDescription = presentation.displayLabel,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    CamouflageRole.APP_STORE -> {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_ios_app_store),
+                            contentDescription = presentation.displayLabel,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    CamouflageRole.NONE -> {
+                        val bmp = presentation.sourceApp.iconBitmap
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp,
+                                contentDescription = presentation.displayLabel,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Apps,
+                                contentDescription = presentation.displayLabel,
+                                tint = Color(0xFF0A84FF),
+                                modifier = Modifier.size(iconSize * 0.55f),
+                            )
+                        }
+                    }
                 }
             }
 
             if (showLabel) {
                 Spacer(modifier = Modifier.height(6.dp))
                 DesktopIconLabel(
-                    text = app.label,
+                    text = presentation.displayLabel,
                     maxWidth = iconSize + 18.dp,
                 )
             }
@@ -195,6 +219,28 @@ fun DesktopAppTile(
             }
         }
     }
+}
+
+@Composable
+fun DesktopAppTile(
+    app: InstalledApp,
+    iconSize: Dp = 66.dp,
+    showLabel: Boolean = true,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DesktopPresentationTile(
+        presentation = DesktopAppPresentation(
+            sourceApp = app,
+            displayLabel = app.label,
+            camouflageRole = CamouflageRole.NONE,
+            launchPackageName = app.packageName,
+        ),
+        iconSize = iconSize,
+        showLabel = showLabel,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -242,6 +288,65 @@ fun PadSettingsDesktopTile(
     }
 }
 
+/**
+ * Ícono integrado de "Cámara" estilo iPhone para el escritorio.
+ */
+@Composable
+fun IosCameraDesktopTile(
+    iconSize: Dp = 66.dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.90f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "cameraTileScale",
+    )
+    val shape = RoundedCornerShape((iconSize.value * 0.24f).dp)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .testTag("desktop_ios_camera_tile"),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(iconSize)
+                .shadow(8.dp, shape)
+                .clip(shape)
+                .border(0.75.dp, Color.White.copy(alpha = 0.5f), shape),
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_ios_camera),
+                contentDescription = stringResource(R.string.camera_app_name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        DesktopIconLabel(
+            text = stringResource(R.string.camera_app_name),
+            maxWidth = iconSize + 18.dp,
+        )
+    }
+}
+
 @Composable
 private fun DesktopIconLabel(
     text: String,
@@ -266,9 +371,6 @@ private fun DesktopIconLabel(
     )
 }
 
-/**
- * Ícono vectorial de engranaje estilo Apple para "Pad Settings" (usado en Escritorio y Dock).
- */
 @Composable
 fun SettingsSystemIcon(
     size: Dp = 56.dp,
@@ -306,9 +408,6 @@ fun SettingsSystemIcon(
     }
 }
 
-/**
- * Ícono integrado de Siri estilo iOS 18 (esfera luminosa multicolor) para el Dock.
- */
 @Composable
 fun SiriSystemIcon(
     size: Dp = 56.dp,
@@ -352,9 +451,6 @@ fun SiriSystemIcon(
     }
 }
 
-/**
- * Ícono integrado de Biblioteca de Apps (cajón de aplicaciones) estilo iPadOS 18.
- */
 @Composable
 fun AppLibrarySystemIcon(
     size: Dp = 56.dp,

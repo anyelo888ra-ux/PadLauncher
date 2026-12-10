@@ -24,28 +24,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.launcher.domain.model.InstalledApp
+import com.example.launcher.domain.model.DesktopAppPresentation
 import kotlin.math.ceil
 
 private sealed interface DesktopGridEntry {
     data object PadSettings : DesktopGridEntry
-    data class Installed(val app: InstalledApp) : DesktopGridEntry
+    data object IosCamera : DesktopGridEntry
+    data class Installed(val presentation: DesktopAppPresentation) : DesktopGridEntry
 }
 
 /**
  * Escritorio horizontal paginado estilo iPadOS 18 con cuadrícula adaptativa.
- * Incluye el icono propio "Pad Settings" al inicio del escritorio junto con las apps reales.
+ * Incluye los iconos integrados "Pad Settings" y "Cámara" junto con las apps instaladas
+ * (con camuflaje Safari / App Store cuando está activo).
  */
 @Composable
 fun DesktopGridPager(
-    apps: List<InstalledApp>,
+    apps: List<DesktopAppPresentation>,
     isLoading: Boolean,
     homeScrollTrigger: Int,
     onCurrentPageChange: (Int) -> Unit,
     onOpenPadSettings: () -> Unit,
-    onLaunchApp: (InstalledApp) -> Unit,
-    onHideApp: (InstalledApp) -> Unit,
-    onOpenAppInfo: (InstalledApp) -> Unit,
+    onOpenCamera: () -> Unit,
+    onLaunchApp: (DesktopAppPresentation) -> Unit,
+    onHideApp: (DesktopAppPresentation) -> Unit,
+    onOpenAppInfo: (DesktopAppPresentation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (isLoading) {
@@ -61,6 +64,7 @@ fun DesktopGridPager(
     val entries = remember(apps) {
         buildList<DesktopGridEntry> {
             add(DesktopGridEntry.PadSettings)
+            add(DesktopGridEntry.IosCamera)
             apps.forEach { add(DesktopGridEntry.Installed(it)) }
         }
     }
@@ -139,15 +143,21 @@ fun DesktopGridPager(
                                                     onClick = onOpenPadSettings,
                                                 )
                                             }
+                                            DesktopGridEntry.IosCamera -> {
+                                                IosCameraDesktopTile(
+                                                    iconSize = iconSize,
+                                                    onClick = onOpenCamera,
+                                                )
+                                            }
                                             is DesktopGridEntry.Installed -> {
-                                                val app = entry.app
-                                                DesktopAppTile(
-                                                    app = app,
+                                                val item = entry.presentation
+                                                DesktopPresentationTile(
+                                                    presentation = item,
                                                     iconSize = iconSize,
                                                     showLabel = true,
-                                                    onClick = { onLaunchApp(app) },
-                                                    onHideFromDesktop = { onHideApp(app) },
-                                                    onOpenAppInfo = { onOpenAppInfo(app) },
+                                                    onClick = { onLaunchApp(item) },
+                                                    onHideFromDesktop = { onHideApp(item) },
+                                                    onOpenAppInfo = { onOpenAppInfo(item) },
                                                 )
                                             }
                                         }

@@ -214,6 +214,26 @@ class InstalledAppsRepository(context: Context) {
         }
     }
 
+    fun openUrlInBrowser(url: String, preferredBrowserPackage: String? = null): Boolean {
+        val uri = Uri.parse(url)
+        if (!preferredBrowserPackage.isNullOrBlank()) {
+            val targeted = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage(preferredBrowserPackage)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { appContext.startActivity(targeted) }.isSuccess) {
+                return true
+            }
+        }
+        val generic = Intent(Intent.ACTION_VIEW, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            appContext.startActivity(generic)
+            true
+        }.getOrDefault(false)
+    }
+
     private fun Drawable.toSquareImageBitmap(sizePx: Int): ImageBitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
