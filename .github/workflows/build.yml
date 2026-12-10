@@ -98,12 +98,20 @@ jobs:
 
       - name: Create or update GitHub Release on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: PadLauncher ${{ steps.meta.outputs.tag }}
-          body: ${{ steps.meta.outputs.release_notes }}
-          files: dist/${{ steps.meta.outputs.apk_name }}
-          draft: false
-          prerelease: false
-          generate_release_notes: false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          APK_PATH: dist/${{ steps.meta.outputs.apk_name }}
+          RELEASE_TITLE: PadLauncher ${{ steps.meta.outputs.tag }}
+          RELEASE_NOTES: ${{ steps.meta.outputs.release_notes }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+            gh release edit "$TAG" --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --target main \
+              --title "$RELEASE_TITLE" \
+              --notes "$RELEASE_NOTES"
+          fi
