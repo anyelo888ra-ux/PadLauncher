@@ -35,7 +35,7 @@
     <string name="settings_hidden_header">Ocultar aplicaciones del escritorio</string>
     <string name="settings_hidden_desc">Oculta tiendas de fábrica (como LDStore) o apps del sistema sin desinstalarlas.</string>
     <string name="settings_hidden_search">Filtrar apps instaladas…</string>
-    <string name="settings_launcher_header">PadLauncher v1.1</string>
+    <string name="settings_launcher_header">PadLauncher v1.1.1</string>
     <string name="settings_launcher_desc">100% nativo, Open Source (MIT), sin anuncios y sin rastreadores.</string>
     <string name="settings_set_default_home">Establecer como Launcher Predeterminado</string>
     <string name="settings_default_home_hint">Fija PadLauncher como pantalla de inicio en todo tu dispositivo Android con un clic.</string>
