@@ -2,32 +2,37 @@
 
 All notable changes to **PadLauncher** are documented in this file.
 
+## [1.3.0] - 2026-12-10
+### Added
+- **Interactive iPadOS 18 Desktop Widgets**: Glassmorphic widgets for **Clima** (opens the Weather app), **Reloj y Calendario**, and **Estado del Sistema** (real-time battery, RAM usage via `ActivityManager`, and free internal storage via `StatFs`), toggleable under **Pad Settings > Pantalla de Inicio y Widgets**.
+- **Integrated Weather App (`Clima`)**: New Apple-style vector icon (`ic_ios_weather.xml`) and Weather screen powered by the free, keyless **Open-Meteo** Forecast and Geocoding APIs with dynamic weather gradients and hourly forecast.
+- **PadAI Core Local AI Engine (`< 5 MB`, CPU-only)**: Upgraded Siri with a pure-Kotlin semantic NLP engine supporting synonym expansion, Levenshtein/Jaccard fuzzy matching, arithmetic expression evaluation, app/weather/system commands, and an **"Entrenar IA"** tab with SAF `.json` training export and import.
+- **Dynamic Island (`Isla Dinámica`)**: Interactive top-bar pill animating on charger connection/disconnection, volume updates, and Siri activation.
+- **Swipeable Categorized App Library**: Swiping to the final desktop page opens an Apple-style **Biblioteca de Apps** grouped into *Internet*, *Herramientas*, *Juegos*, and *Sistema*.
+- **4 New SVG Wallpapers**: Added `ios18_solar_glow.svg`, `ipados_deep_ocean.svg`, `cyber_grid_dark.svg`, and `pastel_lavender_mesh.svg` (9 SVG wallpapers total in Pad Settings).
+
+### Fixed
+- **Duplicate Safari & App Store Icons**: Fixed duplicate camouflaged icons when multiple browsers or app stores (e.g. Google Play, Aurora Store, LDStore) are installed; now renders a single **Safari** and single **App Store** icon linked to the user's preferred targets in **Pad Settings > Apps Predeterminadas de iOS**.
+
 ## [1.2.2] - 2026-12-10
 ### Added
 - **Integrated iPhone-style Camera (`Cámara`)**: Native CameraX screen with `CAMERA` permission handling, `FOTO` / `RETRATO` / `VÍVIDO` capture modes, front/back camera switching, flash toggle, circular white Apple shutter button, and `ProRAW / Estilo iPhone` color/contrast enhancement saved to the device gallery (`MediaStore`).
-- **Dynamic iOS Icons & Names (`Safari` & `App Store`)**: Crisp vector icons (`ic_ios_safari.xml`, `ic_ios_app_store.xml`, `ic_ios_camera.xml`) that automatically camouflage installed browsers as **Safari** and app stores as **App Store**.
-- **iOS Defaults Settings (`Apps Predeterminadas de iOS`)**: New Pad Settings section to toggle Safari/App Store camouflage and choose which installed browser or store opens by default.
-- **Official GitHub Update Checker**: Background SemVer check against `https://api.github.com/repos/anyelo888ra-ux/PadLauncher/releases/latest` with a dismissible anti-tamper alert, persistent discreet corner watermark when outdated, and **Actualización de Software** pane in Pad Settings.
-- **SVG Wallpaper Gallery**: Added 5 bundled iOS 18 / iPadOS 18 SVG wallpapers (`ios18_liquid_blue.svg`, `ipados_sunset_mesh.svg`, `midnight_aurora_dark.svg`, `titanium_abstract.svg`, `emerald_glass_wave.svg`) rendered asynchronously with `LruCache` previews in Pad Settings.
-- **Repository Documentation**: Updated `README.md` with wallpaper previews and added `CONTRIBUTING.md`, `CHANGELOG.md`, and `SECURITY.md`.
+- **Dynamic iOS Icons & Names (`Safari` & `App Store`)**: Crisp vector icons (`ic_ios_safari.xml`, `ic_ios_app_store.xml`, `ic_ios_camera.xml`) and **Apps Predeterminadas de iOS** settings pane.
+- **Official GitHub Update Checker**: Background SemVer check against `https://api.github.com/repos/anyelo888ra-ux/PadLauncher/releases/latest` with dismissible anti-tamper alert and persistent corner watermark when outdated.
+- **SVG Wallpaper Gallery**: Added 5 initial bundled SVG wallpapers (`ios18_liquid_blue.svg`, `ipados_sunset_mesh.svg`, `midnight_aurora_dark.svg`, `titanium_abstract.svg`, `emerald_glass_wave.svg`).
 
 ## [1.1.2] - 2026-12-09
 ### Fixed
-- Replaced `softprops/action-gh-release@v2` in `.github/workflows/build.yml` with GitHub CLI (`gh release create` / `gh release upload`) authenticated via `GH_TOKEN` to resolve HTTP 500 errors on `main` branch releases.
+- Replaced `softprops/action-gh-release@v2` in `.github/workflows/build.yml` with GitHub CLI (`gh release create` / `gh release upload`) authenticated via `GH_TOKEN`.
 
 ## [1.1.1] - 2026-12-09
 ### Fixed
 - Removed unprovisioned Google Services plugin dependency in Gradle so open-source builds and CI succeed cleanly without `google-services.json`.
-- Auto-generated ephemeral debug keystore in CI workflow for `assembleDebug`.
 
 ## [1.1.0] - 2026-12-08
 ### Added
-- **Performance Optimization**: Moved `PackageManager` queries and icon decoding to `Dispatchers.IO` with in-memory `LruCache` to eliminate startup frame drops.
-- **Predictive Back Support**: Enabled `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml`.
-- **Pad Settings Shortcut & Default Launcher Banner**: Added dedicated Apple-style Settings icon on desktop & dock and prominent **"Establecer como Launcher Predeterminado"** top banner (`Settings.ACTION_HOME_SETTINGS`).
-- **Control Center**: Top-right status bar trigger opening frosted controls for Wi-Fi, media volume, screen brightness, and Android System Settings.
-- **Trainable Local Siri**: Added **"Entrenar Siri"** tab persisted in `SharedPreferences`.
+- Background `Dispatchers.IO` icon cache, predictive back (`enableOnBackInvokedCallback="true"`), Pad Settings desktop/dock shortcut, Control Center, and trainable local Siri.
 
 ## [1.0.0] - 2026-12-07
 ### Added
-- Initial release of PadLauncher with `HOME` + `DEFAULT` Android launcher integration, immersive landscape desktop grid, floating frosted Dock, custom iOS 18 status bar, App Library drawer, and Pad Settings split-view.
+- Initial release of PadLauncher with `HOME` + `DEFAULT` Android launcher integration, landscape desktop grid, floating frosted Dock, custom status bar, App Library drawer, and Pad Settings split-view.

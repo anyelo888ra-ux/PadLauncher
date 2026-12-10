@@ -9,12 +9,17 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -38,6 +43,7 @@ import com.example.launcher.ui.camera.IosCameraScreen
 import com.example.launcher.ui.components.AppLibraryOverlay
 import com.example.launcher.ui.components.ControlCenterOverlay
 import com.example.launcher.ui.components.DesktopGridPager
+import com.example.launcher.ui.components.DesktopWidgetsPanel
 import com.example.launcher.ui.components.FloatingDock
 import com.example.launcher.ui.components.GitHubUpdateAlertDialog
 import com.example.launcher.ui.components.HomeIndicatorBar
@@ -48,6 +54,7 @@ import com.example.launcher.ui.components.WallpaperCanvas
 import com.example.launcher.ui.settings.IpadSettingsScreen
 import com.example.launcher.ui.settings.SettingsSection
 import com.example.launcher.ui.state.LauncherViewModel
+import com.example.launcher.ui.weather.WeatherAppScreen
 import com.example.ui.theme.PadLauncherTheme
 
 @Composable
@@ -94,7 +101,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 isDarkMode = uiState.preferences.isDarkMode,
             )
 
-            // 2. Escritorio principal: Barra de estado + Cuadrícula horizontal + Dock + Home Bar
+            // 2. Escritorio principal: Barra de estado + Isla Dinámica + Widgets + Cuadrícula + Dock + Home Bar
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -103,26 +110,106 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
             ) {
                 IosStatusBar(
                     status = uiState.systemStatus,
+                    dynamicIslandEvent = uiState.dynamicIslandEvent,
+                    onDynamicIslandClick = { viewModel.openOverlay(DesktopOverlay.SiriPanel) },
                     onOpenControlCenter = { viewModel.openOverlay(DesktopOverlay.ControlCenter) },
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                DesktopGridPager(
-                    apps = uiState.visibleDesktopApps,
-                    isLoading = uiState.isLoadingApps,
-                    homeScrollTrigger = homeScrollTrigger,
-                    onCurrentPageChange = { currentDesktopPage = it },
-                    onOpenPadSettings = {
-                        requestedSettingsSection = SettingsSection.WALLPAPER
-                        viewModel.openOverlay(DesktopOverlay.Settings)
-                    },
-                    onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
-                    onLaunchApp = viewModel::launchPresentation,
-                    onHideApp = { item -> viewModel.hidePackageFromDesktop(item.sourceApp.packageName) },
-                    onOpenAppInfo = { item -> viewModel.openAppInfo(item.sourceApp.packageName) },
-                    modifier = Modifier.weight(1f),
-                )
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    val useWideWidgetRail = uiState.preferences.showDesktopWidgets && maxWidth >= 820.dp
+
+                    if (useWideWidgetRail) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(start = 22.dp, end = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            DesktopWidgetsPanel(
+                                weatherState = uiState.weatherState,
+                                systemStatus = uiState.systemStatus,
+                                systemResources = uiState.systemResources,
+                                isDarkMode = uiState.preferences.isDarkMode,
+                                isVerticalRail = true,
+                                onOpenWeatherApp = { viewModel.openOverlay(DesktopOverlay.Weather) },
+                                onOpenPadSettings = {
+                                    requestedSettingsSection = SettingsSection.HOME_WIDGETS
+                                    viewModel.openOverlay(DesktopOverlay.Settings)
+                                },
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(vertical = 8.dp),
+                            )
+
+                            DesktopGridPager(
+                                apps = uiState.visibleDesktopApps,
+                                categorizedLibraryApps = uiState.categorizedLibraryApps,
+                                isLoading = uiState.isLoadingApps,
+                                homeScrollTrigger = homeScrollTrigger,
+                                onCurrentPageChange = { currentDesktopPage = it },
+                                onOpenPadSettings = {
+                                    requestedSettingsSection = SettingsSection.WALLPAPER
+                                    viewModel.openOverlay(DesktopOverlay.Settings)
+                                },
+                                onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
+                                onOpenWeather = { viewModel.openOverlay(DesktopOverlay.Weather) },
+                                onLaunchApp = viewModel::launchPresentation,
+                                onLaunchInstalledApp = viewModel::launchApp,
+                                onHideApp = { item -> viewModel.hidePackageFromDesktop(item.sourceApp.packageName) },
+                                onOpenAppInfo = { item -> viewModel.openAppInfo(item.sourceApp.packageName) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (uiState.preferences.showDesktopWidgets) {
+                                DesktopWidgetsPanel(
+                                    weatherState = uiState.weatherState,
+                                    systemStatus = uiState.systemStatus,
+                                    systemResources = uiState.systemResources,
+                                    isDarkMode = uiState.preferences.isDarkMode,
+                                    isVerticalRail = false,
+                                    onOpenWeatherApp = { viewModel.openOverlay(DesktopOverlay.Weather) },
+                                    onOpenPadSettings = {
+                                        requestedSettingsSection = SettingsSection.HOME_WIDGETS
+                                        viewModel.openOverlay(DesktopOverlay.Settings)
+                                    },
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
+
+                            DesktopGridPager(
+                                apps = uiState.visibleDesktopApps,
+                                categorizedLibraryApps = uiState.categorizedLibraryApps,
+                                isLoading = uiState.isLoadingApps,
+                                homeScrollTrigger = homeScrollTrigger,
+                                onCurrentPageChange = { currentDesktopPage = it },
+                                onOpenPadSettings = {
+                                    requestedSettingsSection = SettingsSection.WALLPAPER
+                                    viewModel.openOverlay(DesktopOverlay.Settings)
+                                },
+                                onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
+                                onOpenWeather = { viewModel.openOverlay(DesktopOverlay.Weather) },
+                                onLaunchApp = viewModel::launchPresentation,
+                                onLaunchInstalledApp = viewModel::launchApp,
+                                onHideApp = { item -> viewModel.hidePackageFromDesktop(item.sourceApp.packageName) },
+                                onOpenAppInfo = { item -> viewModel.openAppInfo(item.sourceApp.packageName) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -131,6 +218,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     isDarkMode = uiState.preferences.isDarkMode,
                     onLaunchApp = viewModel::launchPresentation,
                     onOpenCamera = { viewModel.openOverlay(DesktopOverlay.Camera) },
+                    onOpenWeather = { viewModel.openOverlay(DesktopOverlay.Weather) },
                     onOpenSettings = {
                         requestedSettingsSection = SettingsSection.WALLPAPER
                         viewModel.openOverlay(DesktopOverlay.Settings)
@@ -200,7 +288,24 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
-            // 5. Pad Settings integrado estilo Apple (split-view)
+            // 5. Clima estilo iOS 18 (Open-Meteo)
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.Weather,
+                enter = fadeIn() + scaleIn(initialScale = 0.96f),
+                exit = fadeOut() + scaleOut(targetScale = 0.96f),
+            ) {
+                WeatherAppScreen(
+                    weatherState = uiState.weatherState,
+                    citySearchResults = uiState.citySearchResults,
+                    isSearchingCity = uiState.isSearchingCity,
+                    onSearchCityQuery = viewModel::searchWeatherCities,
+                    onSelectCity = viewModel::selectWeatherCity,
+                    onRefreshWeather = viewModel::refreshWeather,
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 6. Pad Settings integrado estilo Apple (split-view)
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.Settings,
                 enter = fadeIn() + scaleIn(initialScale = 0.94f),
@@ -217,6 +322,8 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     onSelectWallpaper = viewModel::selectWallpaper,
                     onSelectSvgWallpaper = viewModel::selectSvgWallpaper,
                     onSetDarkMode = viewModel::setDarkMode,
+                    onSetShowDesktopWidgets = viewModel::setShowDesktopWidgets,
+                    onOpenWeatherApp = { viewModel.openOverlay(DesktopOverlay.Weather) },
                     onTogglePackageHidden = viewModel::setPackageHidden,
                     onSetIosCamouflageEnabled = viewModel::setIosCamouflageEnabled,
                     onSelectPreferredBrowser = viewModel::setPreferredBrowser,
@@ -229,7 +336,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
-            // 6. Biblioteca de Aplicaciones (cajón completo con buscador)
+            // 7. Biblioteca de Aplicaciones (cajón completo con buscador)
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.AppLibrary,
                 enter = fadeIn() + scaleIn(initialScale = 0.95f),
@@ -245,7 +352,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
-            // 7. Panel inferior funcional de Siri local con pestaña Entrenar Siri
+            // 8. Panel inferior funcional de Siri (PadAI Core <5 MB) con pestaña Entrenar IA
             AnimatedVisibility(
                 visible = uiState.activeOverlay is DesktopOverlay.SiriPanel,
                 enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
@@ -255,14 +362,17 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     isDarkMode = uiState.preferences.isDarkMode,
                     messages = uiState.siriMessages,
                     trainedRules = uiState.preferences.siriRules,
+                    systemResources = uiState.systemResources,
                     onSubmitQuery = viewModel::submitSiriQuery,
                     onTrainRule = viewModel::trainSiriRule,
                     onDeleteRule = viewModel::deleteSiriRule,
+                    onExportRulesJson = viewModel::exportSiriRulesJson,
+                    onImportRulesJson = viewModel::importSiriRulesJson,
                     onDismiss = viewModel::closeOverlay,
                 )
             }
 
-            // 8. Alerta oficial de actualización estilo iOS
+            // 9. Alerta oficial de actualización estilo iOS
             AnimatedVisibility(
                 visible = uiState.showUpdateAlert && uiState.updateStatus.isUpdateAvailable,
                 enter = fadeIn() + scaleIn(initialScale = 0.94f),

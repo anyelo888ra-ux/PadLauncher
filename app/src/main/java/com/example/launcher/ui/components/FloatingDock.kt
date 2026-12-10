@@ -44,19 +44,21 @@ import com.example.ui.theme.GlassLightSurface
 
 /**
  * Dock inferior flotante y translúcido estilo iPadOS 18 con acceso rápido a:
- * - Aplicaciones principales (incluyendo Safari / App Store camuflados si está activo)
+ * - Aplicaciones principales (Safari / App Store únicos)
  * - Cámara estilo iPhone
+ * - Clima estilo iOS 18
  * - Pad Settings
- * - Siri local
- * - Cajón / Biblioteca de aplicaciones
+ * - Siri (PadAI Core)
+ * - Biblioteca de aplicaciones
  */
 @Composable
 fun FloatingDock(
     pinnedApps: List<DesktopAppPresentation>,
     isDarkMode: Boolean,
-    iconSize: Dp = 54.dp,
+    iconSize: Dp = 52.dp,
     onLaunchApp: (DesktopAppPresentation) -> Unit,
     onOpenCamera: () -> Unit,
+    onOpenWeather: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSiri: () -> Unit,
     onOpenAppLibrary: () -> Unit,
@@ -78,12 +80,12 @@ fun FloatingDock(
             .clip(dockShape)
             .background(surfaceColor)
             .border(width = 1.dp, color = borderColor, shape = dockShape)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
             .testTag("floating_dock"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        pinnedApps.forEach { item ->
+        pinnedApps.take(4).forEach { item ->
             DesktopPresentationTile(
                 presentation = item,
                 iconSize = iconSize,
@@ -95,7 +97,7 @@ fun FloatingDock(
         if (pinnedApps.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp)
+                    .padding(horizontal = 3.dp)
                     .width(1.dp)
                     .height(iconSize * 0.72f)
                     .background(dividerColor)
@@ -117,6 +119,27 @@ fun FloatingDock(
                 Image(
                     painter = painterResource(id = R.drawable.ic_ios_camera),
                     contentDescription = stringResource(R.string.camera_app_name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        DockSystemButton(
+            testTag = "dock_weather_button",
+            onClick = onOpenWeather,
+        ) {
+            val shape = RoundedCornerShape((iconSize.value * 0.24f).dp)
+            Box(
+                modifier = Modifier
+                    .size(iconSize)
+                    .shadow(8.dp, shape)
+                    .clip(shape)
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), shape),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_ios_weather),
+                    contentDescription = stringResource(R.string.weather_app_name),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )

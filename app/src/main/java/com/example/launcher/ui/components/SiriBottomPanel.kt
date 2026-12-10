@@ -1,5 +1,7 @@
 package com.example.launcher.ui.components
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -17,8 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -40,11 +42,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -53,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +67,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,8 +78,12 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.launcher.domain.model.SiriMessage
 import com.example.launcher.domain.model.SiriTrainingRule
+import com.example.launcher.domain.model.SystemResourcesInfo
 import com.example.ui.theme.AppleBlueDark
 import com.example.ui.theme.AppleBlueLight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -83,31 +94,76 @@ private enum class SiriTab {
 }
 
 /**
- * Panel inferior funcional de Siri 100% local con esfera brillante animada,
- * comandos básicos ("abrir ajustes", "qué hora es", "cambiar fondo") y pestaña
- * "Entrenar Siri" respaldada localmente en SharedPreferences.
+ * Panel inferior funcional de Siri con el motor local PadAI Core (< 5 MB, 100% CPU).
+ * Incluye chips inteligentes (clima, cálculos, apps) y pestaña "Entrenar IA" con exportar/importar JSON.
  */
 @Composable
 fun SiriBottomPanel(
     isDarkMode: Boolean,
     messages: List<SiriMessage>,
     trainedRules: List<SiriTrainingRule>,
+    systemResources: SystemResourcesInfo,
     onSubmitQuery: (String) -> Unit,
     onTrainRule: (String, String) -> Unit,
     onDeleteRule: (String) -> Unit,
+    onExportRulesJson: () -> String,
+    onImportRulesJson: (String) -> Int?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var activeTab by remember { mutableStateOf(SiriTab.ASK) }
     var queryInput by remember { mutableStateOf("") }
     var trainQuestion by remember { mutableStateOf("") }
     var trainAnswer by remember { mutableStateOf("") }
-    var savedConfirmation by remember { mutableStateOf(false) }
+    var trainStatusMsg by remember { mutableStateOf<String?>(null) }
+
+    val exportSuccessMsg = stringResource(R.string.siri_export_done)
+    val importErrorMsg = stringResource(R.string.siri_import_error)
+    val savedToastMsg = stringResource(R.string.siri_train_saved_toast)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val json = onExportRulesJson()
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+                }.onSuccess {
+                    withContext(Dispatchers.Main) { trainStatusMsg = exportSuccessMsg }
+                }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val content = runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+                withContext(Dispatchers.Main) {
+                    val count = if (content != null) onImportRulesJson(content) else null
+                    trainStatusMsg = if (count != null) {
+                        context.getString(R.string.siri_import_done, count)
+                    } else {
+                        importErrorMsg
+                    }
+                }
+            }
+        }
+    }
 
     val panelShape = RoundedCornerShape(32.dp)
     val panelBackground = if (isDarkMode) Color(0xF0151822) else Color(0xF21A2236)
     val borderColor = Color.White.copy(alpha = 0.25f)
     val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+    val ramBudgetMb = systemResources.availableRamMb.coerceIn(30L, 1024L)
 
     Box(
         modifier = modifier
@@ -125,9 +181,9 @@ fun SiriBottomPanel(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 680.dp)
+                .widthIn(max = 700.dp)
                 .fillMaxWidth()
-                .heightIn(max = 520.dp)
+                .heightIn(max = 560.dp)
                 .shadow(24.dp, panelShape)
                 .clip(panelShape)
                 .background(panelBackground)
@@ -139,7 +195,6 @@ fun SiriBottomPanel(
                 )
                 .padding(horizontal = 22.dp, vertical = 18.dp),
         ) {
-            // Cabecera con Esfera Siri + Pestañas segmentadas + Cerrar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -157,7 +212,7 @@ fun SiriBottomPanel(
                             color = Color.White,
                         )
                         Text(
-                            text = stringResource(R.string.siri_subtitle),
+                            text = "${stringResource(R.string.siri_subtitle)} · $ramBudgetMb MB disp.",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF93C5FD),
                         )
@@ -181,7 +236,6 @@ fun SiriBottomPanel(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Selector segmentado estilo iPadOS: Preguntar / Entrenar Siri
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,7 +258,7 @@ fun SiriBottomPanel(
                     accentColor = accentBlue,
                     testTag = "siri_tab_train",
                     onClick = {
-                        savedConfirmation = false
+                        trainStatusMsg = null
                         activeTab = SiriTab.TRAIN
                     },
                     modifier = Modifier.weight(1f),
@@ -232,24 +286,26 @@ fun SiriBottomPanel(
                     SiriTrainContent(
                         question = trainQuestion,
                         answer = trainAnswer,
-                        savedConfirmation = savedConfirmation,
+                        statusMessage = trainStatusMsg,
                         rules = trainedRules,
                         accentBlue = accentBlue,
                         onQuestionChange = {
                             trainQuestion = it
-                            savedConfirmation = false
+                            trainStatusMsg = null
                         },
                         onAnswerChange = {
                             trainAnswer = it
-                            savedConfirmation = false
+                            trainStatusMsg = null
                         },
                         onSaveRule = {
                             onTrainRule(trainQuestion, trainAnswer)
                             trainQuestion = ""
                             trainAnswer = ""
-                            savedConfirmation = true
+                            trainStatusMsg = savedToastMsg
                         },
                         onDeleteRule = onDeleteRule,
+                        onExportClick = { exportLauncher.launch("padai_training.json") },
+                        onImportClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
@@ -303,14 +359,14 @@ private fun SiriAskContent(
     }
 
     val quickCommands = listOf(
+        "¿Qué tiempo hace?",
+        "Cuánto es 25 * 4",
+        "Abre Cámara",
         "¿Qué hora es?",
-        "Abrir ajustes",
-        "Cambiar fondo",
         "Modo oscuro",
     )
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Chips de comandos rápidos locales
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -458,13 +514,15 @@ private fun SiriAskContent(
 private fun SiriTrainContent(
     question: String,
     answer: String,
-    savedConfirmation: Boolean,
+    statusMessage: String?,
     rules: List<SiriTrainingRule>,
     accentBlue: Color,
     onQuestionChange: (String) -> Unit,
     onAnswerChange: (String) -> Unit,
     onSaveRule: () -> Unit,
     onDeleteRule: (String) -> Unit,
+    onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -524,14 +582,44 @@ private fun SiriTrainContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (savedConfirmation) {
-                Text(
-                    text = stringResource(R.string.siri_train_saved_toast),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF4ADE80),
-                )
-            } else {
-                Spacer(modifier = Modifier.width(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onExportClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("siri_export_json_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Upload,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.siri_export_json),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onImportClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("siri_import_json_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.siri_import_json),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
 
             Button(
@@ -554,6 +642,14 @@ private fun SiriTrainContent(
             }
         }
 
+        if (statusMessage != null) {
+            Text(
+                text = statusMessage,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF4ADE80),
+            )
+        }
+
         if (rules.isEmpty()) {
             Text(
                 text = stringResource(R.string.siri_train_empty),
@@ -565,7 +661,7 @@ private fun SiriTrainContent(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 150.dp),
+                    .heightIn(max = 145.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = rules, key = { it.id }) { rule ->

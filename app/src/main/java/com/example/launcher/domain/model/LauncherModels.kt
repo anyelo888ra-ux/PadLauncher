@@ -31,6 +31,14 @@ data class DesktopAppPresentation(
     val launchPackageName: String,
 )
 
+enum class AppLibraryCategory {
+    INTERNET,
+    GAMES,
+    TOOLS,
+    SYSTEM,
+    OTHER,
+}
+
 data class SvgWallpaperItem(
     val fileName: String,
     val title: String,
@@ -66,6 +74,26 @@ object SvgWallpaperCatalog {
             title = "Emerald Glass",
             subtitle = "Cristal esmeralda y cian",
         ),
+        SvgWallpaperItem(
+            fileName = "ios18_solar_glow.svg",
+            title = "iOS 18 Solar Glow",
+            subtitle = "Brillo solar cálido",
+        ),
+        SvgWallpaperItem(
+            fileName = "ipados_deep_ocean.svg",
+            title = "iPadOS Deep Ocean",
+            subtitle = "Profundidad oceánica",
+        ),
+        SvgWallpaperItem(
+            fileName = "cyber_grid_dark.svg",
+            title = "Cyber Grid Dark",
+            subtitle = "Retícula neón nocturna",
+        ),
+        SvgWallpaperItem(
+            fileName = "pastel_lavender_mesh.svg",
+            title = "Pastel Lavender",
+            subtitle = "Seda lavanda y rosa",
+        ),
     )
 }
 
@@ -100,6 +128,68 @@ data class UpdateStatus(
     val checkCompleted: Boolean = false,
 )
 
+enum class WeatherCondition {
+    SUNNY,
+    PARTLY_CLOUDY,
+    CLOUDY,
+    RAIN,
+    STORM,
+    SNOW,
+    NIGHT,
+}
+
+data class HourlyWeatherSlot(
+    val hourLabel: String,
+    val temperatureC: Int,
+    val condition: WeatherCondition,
+)
+
+data class WeatherState(
+    val cityName: String = "Madrid, España",
+    val latitude: Double = 40.4168,
+    val longitude: Double = -3.7038,
+    val temperatureC: Int? = null,
+    val apparentTempC: Int? = null,
+    val humidityPercent: Int? = null,
+    val windSpeedKmh: Int? = null,
+    val condition: WeatherCondition = WeatherCondition.SUNNY,
+    val conditionLabel: String = "Despejado",
+    val isDay: Boolean = true,
+    val hourlyForecast: List<HourlyWeatherSlot> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+)
+
+data class CitySearchResult(
+    val name: String,
+    val admin1: String,
+    val country: String,
+    val latitude: Double,
+    val longitude: Double,
+) {
+    val displayTitle: String
+        get() = listOf(name, admin1, country)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(", ")
+}
+
+data class SystemResourcesInfo(
+    val usedRamMb: Long = 0L,
+    val totalRamMb: Long = 4096L,
+    val ramUsagePercent: Int = 0,
+    val availableRamMb: Long = 1024L,
+    val freeStorageGb: Float = 0f,
+    val totalStorageGb: Float = 0f,
+)
+
+sealed interface DynamicIslandEvent {
+    data object Idle : DynamicIslandEvent
+    data class ChargingChanged(val batteryPercent: Int, val isCharging: Boolean) : DynamicIslandEvent
+    data class VolumeChanged(val volumePercent: Int, val isMuted: Boolean) : DynamicIslandEvent
+    data object SiriActivated : DynamicIslandEvent
+}
+
 /**
  * Preferencias persistentes del launcher almacenadas localmente en SharedPreferences.
  */
@@ -113,6 +203,10 @@ data class LauncherPreferences(
     val iosCamouflageEnabled: Boolean = true,
     val preferredBrowserPackage: String? = null,
     val preferredStorePackage: String? = null,
+    val showDesktopWidgets: Boolean = true,
+    val weatherCityName: String = "Madrid, España",
+    val weatherLatitude: Double = 40.4168,
+    val weatherLongitude: Double = -3.7038,
 )
 
 data class SystemStatus(
@@ -130,6 +224,7 @@ sealed interface DesktopOverlay {
     data object SiriPanel : DesktopOverlay
     data object ControlCenter : DesktopOverlay
     data object Camera : DesktopOverlay
+    data object Weather : DesktopOverlay
 }
 
 data class WallpaperPreset(

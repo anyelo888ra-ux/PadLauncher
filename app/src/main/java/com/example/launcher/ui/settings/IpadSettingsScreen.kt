@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,6 +107,7 @@ import com.example.ui.theme.ApplePinkLight
 enum class SettingsSection {
     WALLPAPER,
     APPEARANCE,
+    HOME_WIDGETS,
     HIDDEN_APPS,
     IOS_DEFAULTS,
     SOFTWARE_UPDATE,
@@ -113,8 +116,8 @@ enum class SettingsSection {
 
 /**
  * Pantalla integrada "Pad Settings" con diseño split-view estilo iPadOS 18.
- * Incluye acceso destacado arriba para fijar el Launcher predeterminado, galería SVG,
- * configuración de camuflaje Safari / App Store y verificación oficial en GitHub.
+ * Incluye acceso destacado arriba para fijar el Launcher predeterminado, galería SVG (9 fondos),
+ * Pantalla de Inicio y Widgets, camuflaje único Safari / App Store y actualización oficial en GitHub.
  */
 @Composable
 fun IpadSettingsScreen(
@@ -128,6 +131,8 @@ fun IpadSettingsScreen(
     onSelectWallpaper: (String) -> Unit,
     onSelectSvgWallpaper: (String) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
+    onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onOpenWeatherApp: () -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
     onSetIosCamouflageEnabled: (Boolean) -> Unit,
     onSelectPreferredBrowser: (String?) -> Unit,
@@ -230,6 +235,8 @@ fun IpadSettingsScreen(
                             onSelectWallpaper = onSelectWallpaper,
                             onSelectSvgWallpaper = onSelectSvgWallpaper,
                             onSetDarkMode = onSetDarkMode,
+                            onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                            onOpenWeatherApp = onOpenWeatherApp,
                             onTogglePackageHidden = onTogglePackageHidden,
                             onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
                             onSelectPreferredBrowser = onSelectPreferredBrowser,
@@ -276,6 +283,8 @@ fun IpadSettingsScreen(
                             onSelectWallpaper = onSelectWallpaper,
                             onSelectSvgWallpaper = onSelectSvgWallpaper,
                             onSetDarkMode = onSetDarkMode,
+                            onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                            onOpenWeatherApp = onOpenWeatherApp,
                             onTogglePackageHidden = onTogglePackageHidden,
                             onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
                             onSelectPreferredBrowser = onSelectPreferredBrowser,
@@ -400,6 +409,18 @@ private fun SettingsSidebar(
         }
 
         Spacer(modifier = Modifier.height(18.dp))
+
+        SidebarItem(
+            title = stringResource(R.string.settings_cat_home_widgets),
+            icon = Icons.Rounded.Widgets,
+            iconTintBg = Color(0xFF0EA5E9),
+            selected = selectedSection == SettingsSection.HOME_WIDGETS,
+            accentColor = accentColor,
+            testTag = "settings_nav_home_widgets",
+            onClick = { onSelectSection(SettingsSection.HOME_WIDGETS) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
 
         SidebarItem(
             title = stringResource(R.string.settings_cat_wallpaper),
@@ -585,8 +606,8 @@ private fun CompactSettingsHeader(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(
+                SettingsSection.HOME_WIDGETS to R.string.settings_cat_home_widgets,
                 SettingsSection.WALLPAPER to R.string.settings_cat_wallpaper,
-                SettingsSection.APPEARANCE to R.string.settings_cat_appearance,
                 SettingsSection.IOS_DEFAULTS to R.string.settings_cat_ios_defaults,
                 SettingsSection.SOFTWARE_UPDATE to R.string.settings_cat_software_update,
             ).forEach { (section, labelRes) ->
@@ -630,6 +651,8 @@ private fun SettingsDetailPane(
     onSelectWallpaper: (String) -> Unit,
     onSelectSvgWallpaper: (String) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
+    onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onOpenWeatherApp: () -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
     onSetIosCamouflageEnabled: (Boolean) -> Unit,
     onSelectPreferredBrowser: (String?) -> Unit,
@@ -642,6 +665,12 @@ private fun SettingsDetailPane(
 ) {
     Box(modifier = modifier) {
         when (selectedSection) {
+            SettingsSection.HOME_WIDGETS -> HomeWidgetsSettingsPane(
+                preferences = preferences,
+                onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                onOpenWeatherApp = onOpenWeatherApp,
+            )
+
             SettingsSection.WALLPAPER -> WallpaperSettingsPane(
                 selectedWallpaperId = preferences.wallpaperId,
                 selectedSvgAsset = preferences.svgWallpaperAsset,
@@ -686,6 +715,120 @@ private fun SettingsDetailPane(
                 onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
                 onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
             )
+        }
+    }
+}
+
+@Composable
+private fun HomeWidgetsSettingsPane(
+    preferences: LauncherPreferences,
+    onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onOpenWeatherApp: () -> Unit,
+) {
+    val greenAccent = if (preferences.isDarkMode) AppleGreenDark else AppleGreenLight
+    val accentBlue = if (preferences.isDarkMode) AppleBlueDark else AppleBlueLight
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_home_widgets_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = stringResource(R.string.settings_home_widgets_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_widgets_toggle),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = preferences.showDesktopWidgets,
+                onCheckedChange = onSetShowDesktopWidgets,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = greenAccent,
+                ),
+                modifier = Modifier.testTag("settings_widgets_switch"),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_widgets_city_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocationOn,
+                        contentDescription = null,
+                        tint = accentBlue,
+                    )
+                    Text(
+                        text = preferences.weatherCityName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = onOpenWeatherApp,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentBlue,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.testTag("settings_open_weather_button"),
+                ) {
+                    Text(stringResource(R.string.weather_app_name))
+                }
+            }
         }
     }
 }
@@ -957,7 +1100,6 @@ private fun IosDefaultsSettingsPane(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // Interruptor general de camuflaje Safari / App Store
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -989,7 +1131,6 @@ private fun IosDefaultsSettingsPane(
             )
         }
 
-        // Selector de navegador real para Safari
         DefaultTargetSelectorCard(
             title = stringResource(R.string.settings_ios_pick_browser),
             drawableIconRes = R.drawable.ic_ios_safari,
@@ -999,7 +1140,6 @@ private fun IosDefaultsSettingsPane(
             onSelectPackage = onSelectPreferredBrowser,
         )
 
-        // Selector de tienda real para App Store
         DefaultTargetSelectorCard(
             title = stringResource(R.string.settings_ios_pick_store),
             drawableIconRes = R.drawable.ic_ios_app_store,

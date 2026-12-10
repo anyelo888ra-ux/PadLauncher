@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <linearGradient id="bgSolar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E0B36"/>
+      <stop offset="45%" stop-color="#7C2D12"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <radialGradient id="sunCore" cx="72%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#FB923C" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#EA580C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="magentaMist" cx="24%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.58"/>
+      <stop offset="60%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1E0B36" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbonSolar" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FDE047" stop-opacity="0.26"/>
+      <stop offset="50%" stop-color="#FB7185" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bgSolar)"/>
+  <rect width="1600" height="1000" fill="url(#sunCore)"/>
+  <rect width="1600" height="1000" fill="url(#magentaMist)"/>
+  <path d="M-120,760 C280,520 680,820 1120,460 C1340,280 1540,340 1720,210 L1720,1080 L-120,1080 Z" fill="url(#ribbonSolar)"/>
+  <path d="M-80,310 C320,180 620,480 1050,240 C1280,110 1480,180 1700,80 L1700,480 C1360,620 980,410 560,600 C240,740 40,560 -80,620 Z" fill="#FFFFFF" fill-opacity="0.07"/>
+</svg>

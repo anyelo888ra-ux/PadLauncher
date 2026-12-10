@@ -347,6 +347,65 @@ fun IosCameraDesktopTile(
     }
 }
 
+/**
+ * Ícono integrado de "Clima" estilo iOS 18 para el escritorio.
+ */
+@Composable
+fun IosWeatherDesktopTile(
+    iconSize: Dp = 66.dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.90f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "weatherTileScale",
+    )
+    val shape = RoundedCornerShape((iconSize.value * 0.24f).dp)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .testTag("desktop_ios_weather_tile"),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(iconSize)
+                .shadow(8.dp, shape)
+                .clip(shape)
+                .border(0.75.dp, Color.White.copy(alpha = 0.5f), shape),
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_ios_weather),
+                contentDescription = stringResource(R.string.weather_app_name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        DesktopIconLabel(
+            text = stringResource(R.string.weather_app_name),
+            maxWidth = iconSize + 18.dp,
+        )
+    }
+}
+
 @Composable
 private fun DesktopIconLabel(
     text: String,

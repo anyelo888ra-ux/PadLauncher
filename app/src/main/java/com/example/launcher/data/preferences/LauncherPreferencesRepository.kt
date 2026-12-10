@@ -18,10 +18,10 @@ import java.util.UUID
  * Repositorio local basado exclusivamente en SharedPreferences para guardar:
  * - Fondo de pantalla SVG o degradado seleccionado
  * - Modo Claro / Modo Oscuro
+ * - Visibilidad de Widgets de escritorio iPadOS 18 y ciudad del clima
  * - Lista de paquetes ocultos del escritorio
- * - Reglas entrenadas de Siri local
- * - Nivel de brillo preferido
- * - Camuflaje y apps predeterminadas de iOS (Safari / App Store)
+ * - Reglas entrenadas de PadAI Core (con exportación e importación JSON)
+ * - Nivel de brillo preferido y camuflaje único Safari / App Store
  */
 class LauncherPreferencesRepository(context: Context) {
 
@@ -48,6 +48,10 @@ class LauncherPreferencesRepository(context: Context) {
         val iosCamouflageEnabled = prefs.getBoolean(KEY_IOS_CAMOUFLAGE, true)
         val preferredBrowser = prefs.getString(KEY_PREFERRED_BROWSER, null)?.takeIf { it.isNotBlank() }
         val preferredStore = prefs.getString(KEY_PREFERRED_STORE, null)?.takeIf { it.isNotBlank() }
+        val showDesktopWidgets = prefs.getBoolean(KEY_SHOW_WIDGETS, true)
+        val weatherCity = prefs.getString(KEY_WEATHER_CITY, "Madrid, España") ?: "Madrid, España"
+        val weatherLat = prefs.getFloat(KEY_WEATHER_LAT, 40.4168f).toDouble()
+        val weatherLon = prefs.getFloat(KEY_WEATHER_LON, -3.7038f).toDouble()
 
         return LauncherPreferences(
             wallpaperId = wallpaperId,
@@ -59,6 +63,10 @@ class LauncherPreferencesRepository(context: Context) {
             iosCamouflageEnabled = iosCamouflageEnabled,
             preferredBrowserPackage = preferredBrowser,
             preferredStorePackage = preferredStore,
+            showDesktopWidgets = showDesktopWidgets,
+            weatherCityName = weatherCity,
+            weatherLatitude = weatherLat,
+            weatherLongitude = weatherLon,
         )
     }
 
@@ -82,6 +90,26 @@ class LauncherPreferencesRepository(context: Context) {
     fun setDarkMode(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_DARK_MODE, enabled).apply()
         _preferences.update { it.copy(isDarkMode = enabled) }
+    }
+
+    fun setShowDesktopWidgets(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_WIDGETS, enabled).apply()
+        _preferences.update { it.copy(showDesktopWidgets = enabled) }
+    }
+
+    fun setWeatherLocation(cityName: String, latitude: Double, longitude: Double) {
+        prefs.edit()
+            .putString(KEY_WEATHER_CITY, cityName)
+            .putFloat(KEY_WEATHER_LAT, latitude.toFloat())
+            .putFloat(KEY_WEATHER_LON, longitude.toFloat())
+            .apply()
+        _preferences.update {
+            it.copy(
+                weatherCityName = cityName,
+                weatherLatitude = latitude,
+                weatherLongitude = longitude,
+            )
+        }
     }
 
     fun setBrightnessFraction(fraction: Float) {
@@ -136,6 +164,31 @@ class LauncherPreferencesRepository(context: Context) {
         _preferences.update { it.copy(siriRules = updatedRules) }
     }
 
+    fun exportSiriRulesJson(): String = encodeSiriRules(_preferences.value.siriRules)
+
+    fun importSiriRulesJson(rawJson: String): Int? {
+        val parsed = runCatching {
+            val array = JSONArray(rawJson)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val q = obj.optString("question").trim()
+                    val a = obj.optString("answer").trim()
+                    val id = obj.optString("id").takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+                    if (q.isNotBlank() && a.isNotBlank()) {
+                        add(SiriTrainingRule(id = id, question = q, answer = a))
+                    }
+                }
+            }
+        }.getOrNull() ?: return null
+
+        val merged = (_preferences.value.siriRules.associateBy { it.question.lowercase() } +
+            parsed.associateBy { it.question.lowercase() }).values.toList()
+        prefs.edit().putString(KEY_SIRI_RULES, encodeSiriRules(merged)).apply()
+        _preferences.update { it.copy(siriRules = merged) }
+        return parsed.size
+    }
+
     private fun encodeSiriRules(rules: List<SiriTrainingRule>): String {
         val array = JSONArray()
         rules.forEach { rule ->
@@ -179,5 +232,9 @@ class LauncherPreferencesRepository(context: Context) {
         private const val KEY_IOS_CAMOUFLAGE = "key_ios_camouflage"
         private const val KEY_PREFERRED_BROWSER = "key_preferred_browser"
         private const val KEY_PREFERRED_STORE = "key_preferred_store"
+        private const val KEY_SHOW_WIDGETS = "key_show_widgets"
+        private const val KEY_WEATHER_CITY = "key_weather_city"
+        private const val KEY_WEATHER_LAT = "key_weather_lat"
+        private const val KEY_WEATHER_LON = "key_weather_lon"
     }
 }
