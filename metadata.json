@@ -1,0 +1,6 @@
+{
+  "name": "PadLauncher",
+  "description": "Launcher nativo estilo iPadOS 18 / iOS 18 optimizado para pantallas horizontales, sin anuncios ni rastreadores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

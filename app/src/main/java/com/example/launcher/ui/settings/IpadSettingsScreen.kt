@@ -1,0 +1,1122 @@
+package com.example.launcher.ui.settings
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.launcher.domain.model.InstalledApp
+import com.example.launcher.domain.model.LauncherPreferences
+import com.example.launcher.domain.model.WallpaperCatalog
+import com.example.launcher.domain.model.WallpaperPreset
+import com.example.ui.theme.AppleBlueDark
+import com.example.ui.theme.AppleBlueLight
+import com.example.ui.theme.AppleGreenDark
+import com.example.ui.theme.AppleGreenLight
+import com.example.ui.theme.AppleIndigoLight
+import com.example.ui.theme.AppleOrangeLight
+import com.example.ui.theme.ApplePinkLight
+
+private enum class SettingsSection {
+    WALLPAPER,
+    APPEARANCE,
+    HIDDEN_APPS,
+    LAUNCHER_INFO,
+}
+
+/**
+ * Pantalla integrada "Pad Settings" con diseño split-view estilo iPadOS 18.
+ * Incluye en la parte superior la opción destacada para establecer PadLauncher
+ * como launcher predeterminado del sistema Android.
+ */
+@Composable
+fun IpadSettingsScreen(
+    preferences: LauncherPreferences,
+    allApps: List<InstalledApp>,
+    onSelectWallpaper: (String) -> Unit,
+    onSetDarkMode: (Boolean) -> Unit,
+    onTogglePackageHidden: (String, Boolean) -> Unit,
+    onOpenDefaultHomeSettings: () -> Unit,
+    onOpenAndroidSystemSettings: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedSection by remember { mutableStateOf(SettingsSection.WALLPAPER) }
+    var hiddenAppsSearch by remember { mutableStateOf("") }
+
+    val isDark = preferences.isDarkMode
+    val accentBlue = if (isDark) AppleBlueDark else AppleBlueLight
+    val outerBackdrop = Color.Black.copy(alpha = 0.45f)
+    val windowShape = RoundedCornerShape(30.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(outerBackdrop)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
+            .padding(horizontal = 24.dp, vertical = 22.dp)
+            .testTag("ipad_settings_screen"),
+        contentAlignment = Alignment.Center,
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .widthIn(max = 1040.dp)
+                .fillMaxSize()
+                .shadow(24.dp, windowShape)
+                .clip(windowShape)
+                .background(MaterialTheme.colorScheme.background)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                    shape = windowShape,
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
+            val isWideLayout = maxWidth >= 660.dp
+
+            if (isWideLayout) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    SettingsSidebar(
+                        selectedSection = selectedSection,
+                        hiddenCount = preferences.hiddenPackages.size,
+                        accentColor = accentBlue,
+                        onSelectSection = { selectedSection = it },
+                        onDismiss = onDismiss,
+                        modifier = Modifier
+                            .width(276.dp)
+                            .fillMaxHeight(),
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(22.dp),
+                    ) {
+                        // Opción destacada arriba en Pad Settings
+                        DefaultLauncherTopBanner(
+                            accentColor = accentBlue,
+                            onClick = onOpenDefaultHomeSettings,
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        SettingsDetailPane(
+                            selectedSection = selectedSection,
+                            preferences = preferences,
+                            allApps = allApps,
+                            hiddenAppsSearch = hiddenAppsSearch,
+                            onHiddenAppsSearchChange = { hiddenAppsSearch = it },
+                            onSelectWallpaper = onSelectWallpaper,
+                            onSetDarkMode = onSetDarkMode,
+                            onTogglePackageHidden = onTogglePackageHidden,
+                            onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
+                            onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        )
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    CompactSettingsHeader(
+                        selectedSection = selectedSection,
+                        accentColor = accentBlue,
+                        onSelectSection = { selectedSection = it },
+                        onDismiss = onDismiss,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    ) {
+                        DefaultLauncherTopBanner(
+                            accentColor = accentBlue,
+                            onClick = onOpenDefaultHomeSettings,
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        SettingsDetailPane(
+                            selectedSection = selectedSection,
+                            preferences = preferences,
+                            allApps = allApps,
+                            hiddenAppsSearch = hiddenAppsSearch,
+                            onHiddenAppsSearchChange = { hiddenAppsSearch = it },
+                            onSelectWallpaper = onSelectWallpaper,
+                            onSetDarkMode = onSetDarkMode,
+                            onTogglePackageHidden = onTogglePackageHidden,
+                            onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
+                            onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultLauncherTopBanner(
+    accentColor: Color,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(accentColor, accentColor.copy(alpha = 0.82f)),
+                )
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .testTag("top_default_launcher_banner"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Home,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_set_default_home),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.settings_default_home_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.88f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsSidebar(
+    selectedSection: SettingsSection,
+    hiddenCount: Int,
+    accentColor: Color,
+    onSelectSection: (SettingsSection) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .testTag("settings_close_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.siri_close),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        SidebarItem(
+            title = stringResource(R.string.settings_cat_wallpaper),
+            icon = Icons.Rounded.Wallpaper,
+            iconTintBg = ApplePinkLight,
+            selected = selectedSection == SettingsSection.WALLPAPER,
+            accentColor = accentColor,
+            testTag = "settings_nav_wallpaper",
+            onClick = { onSelectSection(SettingsSection.WALLPAPER) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        SidebarItem(
+            title = stringResource(R.string.settings_cat_appearance),
+            icon = Icons.Rounded.Brightness6,
+            iconTintBg = AppleIndigoLight,
+            selected = selectedSection == SettingsSection.APPEARANCE,
+            accentColor = accentColor,
+            testTag = "settings_nav_appearance",
+            onClick = { onSelectSection(SettingsSection.APPEARANCE) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        SidebarItem(
+            title = stringResource(R.string.settings_cat_hidden_apps),
+            badge = if (hiddenCount > 0) hiddenCount.toString() else null,
+            icon = Icons.Rounded.VisibilityOff,
+            iconTintBg = AppleOrangeLight,
+            selected = selectedSection == SettingsSection.HIDDEN_APPS,
+            accentColor = accentColor,
+            testTag = "settings_nav_hidden_apps",
+            onClick = { onSelectSection(SettingsSection.HIDDEN_APPS) },
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        SidebarItem(
+            title = stringResource(R.string.settings_cat_launcher),
+            icon = Icons.Rounded.Info,
+            iconTintBg = AppleBlueLight,
+            selected = selectedSection == SettingsSection.LAUNCHER_INFO,
+            accentColor = accentColor,
+            testTag = "settings_nav_launcher",
+            onClick = { onSelectSection(SettingsSection.LAUNCHER_INFO) },
+        )
+    }
+}
+
+@Composable
+private fun SidebarItem(
+    title: String,
+    icon: ImageVector,
+    iconTintBg: Color,
+    selected: Boolean,
+    accentColor: Color,
+    testTag: String,
+    badge: String? = null,
+    onClick: () -> Unit,
+) {
+    val containerColor = if (selected) accentColor else Color.Transparent
+    val textColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 11.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selected) Color.White.copy(alpha = 0.22f) else iconTintBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+
+        if (badge != null) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) Color.White.copy(alpha = 0.25f)
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactSettingsHeader(
+    selectedSection: SettingsSection,
+    accentColor: Color,
+    onSelectSection: (SettingsSection) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.siri_close))
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                SettingsSection.WALLPAPER to R.string.settings_cat_wallpaper,
+                SettingsSection.APPEARANCE to R.string.settings_cat_appearance,
+                SettingsSection.HIDDEN_APPS to R.string.settings_cat_hidden_apps,
+                SettingsSection.LAUNCHER_INFO to R.string.settings_cat_launcher,
+            ).forEach { (section, labelRes) ->
+                val active = section == selectedSection
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (active) accentColor
+                            else MaterialTheme.colorScheme.surface
+                        )
+                        .clickable { onSelectSection(section) }
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsDetailPane(
+    selectedSection: SettingsSection,
+    preferences: LauncherPreferences,
+    allApps: List<InstalledApp>,
+    hiddenAppsSearch: String,
+    onHiddenAppsSearchChange: (String) -> Unit,
+    onSelectWallpaper: (String) -> Unit,
+    onSetDarkMode: (Boolean) -> Unit,
+    onTogglePackageHidden: (String, Boolean) -> Unit,
+    onOpenDefaultHomeSettings: () -> Unit,
+    onOpenAndroidSystemSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        when (selectedSection) {
+            SettingsSection.WALLPAPER -> WallpaperSettingsPane(
+                selectedWallpaperId = preferences.wallpaperId,
+                isDarkMode = preferences.isDarkMode,
+                onSelectWallpaper = onSelectWallpaper,
+            )
+
+            SettingsSection.APPEARANCE -> AppearanceSettingsPane(
+                isDarkMode = preferences.isDarkMode,
+                onSetDarkMode = onSetDarkMode,
+            )
+
+            SettingsSection.HIDDEN_APPS -> HiddenAppsSettingsPane(
+                allApps = allApps,
+                hiddenPackages = preferences.hiddenPackages,
+                searchQuery = hiddenAppsSearch,
+                isDarkMode = preferences.isDarkMode,
+                onSearchChange = onHiddenAppsSearchChange,
+                onToggleHidden = onTogglePackageHidden,
+            )
+
+            SettingsSection.LAUNCHER_INFO -> LauncherInfoPane(
+                isDarkMode = preferences.isDarkMode,
+                onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
+                onOpenAndroidSystemSettings = onOpenAndroidSystemSettings,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WallpaperSettingsPane(
+    selectedWallpaperId: String,
+    isDarkMode: Boolean,
+    onSelectWallpaper: (String) -> Unit,
+) {
+    val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.settings_wallpaper_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_wallpaper_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 165.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(bottom = 12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(
+                items = WallpaperCatalog.presets,
+                key = { it.id },
+            ) { preset ->
+                WallpaperPreviewCard(
+                    preset = preset,
+                    isDarkMode = isDarkMode,
+                    isSelected = preset.id == selectedWallpaperId,
+                    accentColor = accentBlue,
+                    onClick = { onSelectWallpaper(preset.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WallpaperPreviewCard(
+    preset: WallpaperPreset,
+    isDarkMode: Boolean,
+    isSelected: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+) {
+    val colors = if (isDarkMode) preset.darkColors else preset.lightColors
+    val cardShape = RoundedCornerShape(18.dp)
+
+    Column(
+        modifier = Modifier
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = if (isSelected) 2.5.dp else 1.dp,
+                color = if (isSelected) accentColor else MaterialTheme.colorScheme.outlineVariant,
+                shape = cardShape,
+            )
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+            .testTag("wallpaper_card_${preset.id}"),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(86.dp)
+                .clip(RoundedCornerShape(12.dp)),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = colors,
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(preset.orbPrimary.copy(alpha = 0.55f), Color.Transparent),
+                        center = Offset(size.width * 0.78f, size.height * 0.25f),
+                        radius = size.maxDimension * 0.5f,
+                    ),
+                    radius = size.maxDimension * 0.5f,
+                    center = Offset(size.width * 0.78f, size.height * 0.25f),
+                )
+            }
+
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(22.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = preset.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = preset.subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AppearanceSettingsPane(
+    isDarkMode: Boolean,
+    onSetDarkMode: (Boolean) -> Unit,
+) {
+    val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+    val greenAccent = if (isDarkMode) AppleGreenDark else AppleGreenLight
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_appearance_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_appearance_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(20.dp),
+                )
+                .padding(20.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                ThemeModeOptionCard(
+                    title = stringResource(R.string.settings_appearance_light),
+                    isDarkPreview = false,
+                    selected = !isDarkMode,
+                    accentColor = accentBlue,
+                    testTag = "appearance_light_card",
+                    onClick = { onSetDarkMode(false) },
+                    modifier = Modifier.weight(1f),
+                )
+                ThemeModeOptionCard(
+                    title = stringResource(R.string.settings_appearance_dark),
+                    isDarkPreview = true,
+                    selected = isDarkMode,
+                    accentColor = accentBlue,
+                    testTag = "appearance_dark_card",
+                    onClick = { onSetDarkMode(true) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_appearance_dark),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Switch(
+                    checked = isDarkMode,
+                    onCheckedChange = onSetDarkMode,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = greenAccent,
+                    ),
+                    modifier = Modifier.testTag("appearance_dark_switch"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeModeOptionCard(
+    title: String,
+    isDarkPreview: Boolean,
+    selected: Boolean,
+    accentColor: Color,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bg = if (isDarkPreview) Color(0xFF0F172A) else Color(0xFFE0F2FE)
+    val dockColor = if (isDarkPreview) Color(0xCC1E293B) else Color(0xCCFFFFFF)
+    val tileColor = if (isDarkPreview) Color(0xFF334155) else Color(0xFFFFFFFF)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(8.dp)
+            .testTag(testTag),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(104.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(bg)
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(14.dp),
+                )
+                .padding(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(4) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(tileColor.copy(alpha = 0.9f))
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.7f)
+                    .height(22.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(dockColor)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HiddenAppsSettingsPane(
+    allApps: List<InstalledApp>,
+    hiddenPackages: Set<String>,
+    searchQuery: String,
+    isDarkMode: Boolean,
+    onSearchChange: (String) -> Unit,
+    onToggleHidden: (String, Boolean) -> Unit,
+) {
+    val greenAccent = if (isDarkMode) AppleGreenDark else AppleGreenLight
+    val filteredApps = remember(allApps, searchQuery) {
+        if (searchQuery.isBlank()) allApps
+        else allApps.filter {
+            it.label.contains(searchQuery, ignoreCase = true) ||
+                it.packageName.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.settings_hidden_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_hidden_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchChange,
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.settings_hidden_search)) },
+            leadingIcon = {
+                Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
+            },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchChange("") }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.siri_close),
+                        )
+                    }
+                }
+            },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("hidden_apps_search_input"),
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp),
+                ),
+        ) {
+            itemsIndexed(
+                items = filteredApps,
+                key = { _, app -> app.packageName },
+            ) { index, app ->
+                val isHidden = app.packageName in hiddenPackages
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleHidden(app.packageName, !isHidden) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (app.iconBitmap != null) {
+                            Image(
+                                bitmap = app.iconBitmap,
+                                contentDescription = app.label,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Apps,
+                                contentDescription = app.label,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = app.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = app.packageName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Switch(
+                        checked = isHidden,
+                        onCheckedChange = { checked -> onToggleHidden(app.packageName, checked) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = greenAccent,
+                        ),
+                        modifier = Modifier.testTag("hide_switch_${app.packageName}"),
+                    )
+                }
+
+                if (index < filteredApps.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 70.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LauncherInfoPane(
+    isDarkMode: Boolean,
+    onOpenDefaultHomeSettings: () -> Unit,
+    onOpenAndroidSystemSettings: () -> Unit,
+) {
+    val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_launcher_header),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(20.dp),
+                )
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accentBlue.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Security,
+                        contentDescription = null,
+                        tint = accentBlue,
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Text(
+                    text = stringResource(R.string.settings_launcher_desc),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Button(
+                    onClick = onOpenDefaultHomeSettings,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentBlue,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.testTag("set_default_home_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Home,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.settings_set_default_home))
+                }
+
+                OutlinedButton(
+                    onClick = onOpenAndroidSystemSettings,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.testTag("open_android_settings_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.control_center_android_settings))
+                }
+            }
+        }
+    }
+}

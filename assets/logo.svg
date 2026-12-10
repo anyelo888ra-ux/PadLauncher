@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="PadLauncher Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="55%" stop-color="#1E1B4B" />
+      <stop offset="100%" stop-color="#0B132B" />
+    </linearGradient>
+    <linearGradient id="cyanTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="indigoTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+    <linearGradient id="coralTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDA4AF" />
+      <stop offset="100%" stop-color="#E11D48" />
+    </linearGradient>
+    <linearGradient id="mintTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5EEAD4" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <radialGradient id="siriGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- iPadOS Squircle Base -->
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#bgGrad)" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3" />
+
+  <!-- Subtle Inner Glass Dock Strip -->
+  <rect x="44" y="182" width="168" height="32" rx="14" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+  <circle cx="80" cy="198" r="8" fill="#38BDF8" />
+  <circle cx="112" cy="198" r="8" fill="#A855F7" />
+  <circle cx="144" cy="198" r="8" fill="#F43F5E" />
+  <circle cx="176" cy="198" r="8" fill="#34D399" />
+
+  <!-- 2x2 Luminous Squircle Grid -->
+  <rect x="52" y="42" width="66" height="66" rx="18" fill="url(#cyanTile)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" />
+  <rect x="138" y="42" width="66" height="66" rx="18" fill="url(#indigoTile)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" />
+  <rect x="52" y="114" width="66" height="60" rx="18" fill="url(#coralTile)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" />
+  <rect x="138" y="114" width="66" height="60" rx="18" fill="url(#mintTile)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" />
+
+  <!-- Center Siri Aura Accent -->
+  <circle cx="128" cy="108" r="24" fill="url(#siriGlow)" />
+</svg>

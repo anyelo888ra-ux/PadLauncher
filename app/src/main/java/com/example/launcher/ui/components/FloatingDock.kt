@@ -1,0 +1,158 @@
+package com.example.launcher.ui.components
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.launcher.domain.model.InstalledApp
+import com.example.ui.theme.GlassDarkBorder
+import com.example.ui.theme.GlassDarkSurface
+import com.example.ui.theme.GlassLightBorder
+import com.example.ui.theme.GlassLightSurface
+
+/**
+ * Dock inferior flotante y translúcido estilo iPadOS 18 con acceso rápido a:
+ * - Aplicaciones principales reales instaladas
+ * - Ajustes integrados
+ * - Siri (esfera brillante)
+ * - Cajón / Biblioteca de aplicaciones
+ */
+@Composable
+fun FloatingDock(
+    pinnedApps: List<InstalledApp>,
+    isDarkMode: Boolean,
+    iconSize: Dp = 54.dp,
+    onLaunchApp: (InstalledApp) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSiri: () -> Unit,
+    onOpenAppLibrary: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dockShape = RoundedCornerShape(28.dp)
+    val surfaceColor = if (isDarkMode) GlassDarkSurface else GlassLightSurface
+    val borderColor = if (isDarkMode) GlassDarkBorder else GlassLightBorder
+    val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.14f)
+
+    Row(
+        modifier = modifier
+            .shadow(
+                elevation = 18.dp,
+                shape = dockShape,
+                ambientColor = Color.Black.copy(alpha = 0.25f),
+                spotColor = Color.Black.copy(alpha = 0.35f),
+            )
+            .clip(dockShape)
+            .background(surfaceColor)
+            .border(width = 1.dp, color = borderColor, shape = dockShape)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("floating_dock"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Apps principales reales
+        pinnedApps.forEach { app ->
+            DesktopAppTile(
+                app = app,
+                iconSize = iconSize,
+                showLabel = false,
+                onClick = { onLaunchApp(app) },
+            )
+        }
+
+        if (pinnedApps.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(iconSize * 0.72f)
+                    .background(dividerColor)
+            )
+        }
+
+        // Accesos integrados del sistema: Ajustes, Siri y Biblioteca de Apps
+        DockSystemButton(
+            testTag = "dock_settings_button",
+            onClick = onOpenSettings,
+        ) {
+            SettingsSystemIcon(size = iconSize)
+        }
+
+        DockSystemButton(
+            testTag = "dock_siri_button",
+            onClick = onOpenSiri,
+        ) {
+            SiriSystemIcon(size = iconSize)
+        }
+
+        DockSystemButton(
+            testTag = "dock_library_button",
+            onClick = onOpenAppLibrary,
+        ) {
+            AppLibrarySystemIcon(size = iconSize)
+        }
+    }
+}
+
+@Composable
+private fun DockSystemButton(
+    testTag: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.88f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "dockButtonScale",
+    )
+
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(2.dp)
+            .testTag(testTag),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}

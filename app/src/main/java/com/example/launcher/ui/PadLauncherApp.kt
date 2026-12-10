@@ -1,0 +1,218 @@
+package com.example.launcher.ui
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.launcher.domain.model.DesktopOverlay
+import com.example.launcher.ui.components.AppLibraryOverlay
+import com.example.launcher.ui.components.ControlCenterOverlay
+import com.example.launcher.ui.components.DesktopGridPager
+import com.example.launcher.ui.components.FloatingDock
+import com.example.launcher.ui.components.HomeIndicatorBar
+import com.example.launcher.ui.components.IosStatusBar
+import com.example.launcher.ui.components.SiriBottomPanel
+import com.example.launcher.ui.components.WallpaperCanvas
+import com.example.launcher.ui.settings.IpadSettingsScreen
+import com.example.launcher.ui.state.LauncherViewModel
+import com.example.ui.theme.PadLauncherTheme
+
+@Composable
+fun PadLauncherApp(viewModel: LauncherViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var currentDesktopPage by remember { mutableIntStateOf(0) }
+    var homeScrollTrigger by remember { mutableIntStateOf(0) }
+
+    // Aplica el brillo configurado desde el Centro de Control a la ventana del Launcher
+    LaunchedEffect(uiState.controlCenterState.brightnessFraction) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        val params = activity.window.attributes
+        params.screenBrightness = uiState.controlCenterState.brightnessFraction
+        activity.window.attributes = params
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.uiEvents.collect { failedLabel ->
+            snackbarHostState.showSnackbar(
+                message = context.getString(R.string.error_launch_app, failedLabel)
+            )
+        }
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            uiState.activeOverlay != DesktopOverlay.None -> viewModel.closeOverlay()
+            currentDesktopPage > 0 -> homeScrollTrigger++
+        }
+    }
+
+    PadLauncherTheme(darkTheme = uiState.preferences.isDarkMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 1. Fondo degradado dinámico estilo iOS 18
+            WallpaperCanvas(
+                preset = uiState.currentWallpaper,
+                isDarkMode = uiState.preferences.isDarkMode,
+            )
+
+            // 2. Escritorio principal: Barra de estado + Cuadrícula horizontal + Dock + Home Bar
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.displayCutout),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                IosStatusBar(
+                    status = uiState.systemStatus,
+                    onOpenControlCenter = { viewModel.openOverlay(DesktopOverlay.ControlCenter) },
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                DesktopGridPager(
+                    apps = uiState.visibleDesktopApps,
+                    isLoading = uiState.isLoadingApps,
+                    homeScrollTrigger = homeScrollTrigger,
+                    onCurrentPageChange = { currentDesktopPage = it },
+                    onOpenPadSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
+                    onLaunchApp = viewModel::launchApp,
+                    onHideApp = { app -> viewModel.hidePackageFromDesktop(app.packageName) },
+                    onOpenAppInfo = { app -> viewModel.openAppInfo(app.packageName) },
+                    modifier = Modifier.weight(1f),
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                FloatingDock(
+                    pinnedApps = uiState.dockApps,
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    onLaunchApp = viewModel::launchApp,
+                    onOpenSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
+                    onOpenSiri = { viewModel.openOverlay(DesktopOverlay.SiriPanel) },
+                    onOpenAppLibrary = { viewModel.openOverlay(DesktopOverlay.AppLibrary) },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                HomeIndicatorBar(
+                    onHomeClick = {
+                        if (uiState.activeOverlay != DesktopOverlay.None) {
+                            viewModel.closeOverlay()
+                        } else if (currentDesktopPage > 0) {
+                            homeScrollTrigger++
+                        }
+                    }
+                )
+            }
+
+            // 3. Centro de Control desplegable desde la esquina superior derecha
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.ControlCenter,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 4 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 4 }),
+            ) {
+                ControlCenterOverlay(
+                    status = uiState.systemStatus,
+                    controlState = uiState.controlCenterState,
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    onWifiClick = viewModel::openWifiQuickPanel,
+                    onVolumeChange = viewModel::setVolumeFraction,
+                    onToggleMute = viewModel::toggleMuteVolume,
+                    onBrightnessChange = viewModel::setBrightnessFraction,
+                    onOpenPadSettings = { viewModel.openOverlay(DesktopOverlay.Settings) },
+                    onOpenAndroidSettings = viewModel::openAndroidSystemSettings,
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 4. Pad Settings integrado estilo Apple (split-view)
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.Settings,
+                enter = fadeIn() + scaleIn(initialScale = 0.94f),
+                exit = fadeOut() + scaleOut(targetScale = 0.94f),
+            ) {
+                IpadSettingsScreen(
+                    preferences = uiState.preferences,
+                    allApps = uiState.allApps,
+                    onSelectWallpaper = viewModel::selectWallpaper,
+                    onSetDarkMode = viewModel::setDarkMode,
+                    onTogglePackageHidden = viewModel::setPackageHidden,
+                    onOpenDefaultHomeSettings = viewModel::openDefaultHomeSettings,
+                    onOpenAndroidSystemSettings = viewModel::openAndroidSystemSettings,
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 5. Biblioteca de Aplicaciones (cajón completo con buscador)
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.AppLibrary,
+                enter = fadeIn() + scaleIn(initialScale = 0.95f),
+                exit = fadeOut() + scaleOut(targetScale = 0.95f),
+            ) {
+                AppLibraryOverlay(
+                    allApps = uiState.allApps,
+                    searchQuery = uiState.librarySearchQuery,
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    onSearchQueryChange = viewModel::updateLibrarySearch,
+                    onLaunchApp = viewModel::launchApp,
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            // 6. Panel inferior funcional de Siri local con pestaña Entrenar Siri
+            AnimatedVisibility(
+                visible = uiState.activeOverlay is DesktopOverlay.SiriPanel,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
+            ) {
+                SiriBottomPanel(
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    messages = uiState.siriMessages,
+                    trainedRules = uiState.preferences.siriRules,
+                    onSubmitQuery = viewModel::submitSiriQuery,
+                    onTrainRule = viewModel::trainSiriRule,
+                    onDeleteRule = viewModel::deleteSiriRule,
+                    onDismiss = viewModel::closeOverlay,
+                )
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 52.dp),
+            )
+        }
+    }
+}
