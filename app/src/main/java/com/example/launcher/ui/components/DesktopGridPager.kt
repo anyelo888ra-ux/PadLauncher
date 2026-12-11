@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +74,7 @@ fun DesktopGridPager(
     isLoading: Boolean,
     homeScrollTrigger: Int,
     onCurrentPageChange: (Int) -> Unit,
+    onScrollProgressChange: (Float) -> Unit = {},
     onOpenPadSettings: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenWeather: () -> Unit,
@@ -129,6 +131,16 @@ fun DesktopGridPager(
 
         LaunchedEffect(pagerState.currentPage) {
             onCurrentPageChange(pagerState.currentPage)
+        }
+
+        LaunchedEffect(pagerState, totalPages) {
+            snapshotFlow {
+                val denom = (totalPages - 1).coerceAtLeast(1)
+                ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / denom.toFloat())
+                    .coerceIn(0f, 1f)
+            }.collect { progress ->
+                onScrollProgressChange(progress)
+            }
         }
 
         LaunchedEffect(homeScrollTrigger) {

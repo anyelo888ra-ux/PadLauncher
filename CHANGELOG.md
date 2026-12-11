@@ -4,12 +4,15 @@ All notable changes to **PadLauncher** are documented in this file.
 
 ## [1.3.0] - 2026-12-10
 ### Added
+- **Redesigned Visual Identity (`assets/logo.svg` & `assets/banner.svg`)**: Official iPadOS 18 glassmorphic squircle icon and keynote-style dark liquid-light presentation banner.
+- **4 AI Digital-Art SVG Wallpapers & Gallery Importer**: Added `ai_nebula_horizon.svg`, `ai_liquid_titanium.svg`, `ai_aurora_mountains.svg`, and `ai_prism_waves.svg` (13 SVG wallpapers total) using SVG `feGaussianBlur` filters and layered radial lighting, plus **"Importar imagen desde Galería"** (`ActivityResultContracts.GetContent`) to save local PNG/JPG images as wallpapers.
+- **Dynamic Parallax & Frosted Blur**: Smooth horizontal wallpaper parallax synced to desktop paging and frosted backdrop blur when opening **App Library** or **Control Center**, toggleable under **Pad Settings > Pantalla de Inicio y Widgets**.
 - **Interactive iPadOS 18 Desktop Widgets**: Glassmorphic widgets for **Clima** (opens the Weather app), **Reloj y Calendario**, and **Estado del Sistema** (real-time battery, RAM usage via `ActivityManager`, and free internal storage via `StatFs`), toggleable under **Pad Settings > Pantalla de Inicio y Widgets**.
 - **Integrated Weather App (`Clima`)**: New Apple-style vector icon (`ic_ios_weather.xml`) and Weather screen powered by the free, keyless **Open-Meteo** Forecast and Geocoding APIs with dynamic weather gradients and hourly forecast.
 - **PadAI Core Local AI Engine (`< 5 MB`, CPU-only)**: Upgraded Siri with a pure-Kotlin semantic NLP engine supporting synonym expansion, Levenshtein/Jaccard fuzzy matching, arithmetic expression evaluation, app/weather/system commands, and an **"Entrenar IA"** tab with SAF `.json` training export and import.
 - **Dynamic Island (`Isla Dinámica`)**: Interactive top-bar pill animating on charger connection/disconnection, volume updates, and Siri activation.
 - **Swipeable Categorized App Library**: Swiping to the final desktop page opens an Apple-style **Biblioteca de Apps** grouped into *Internet*, *Herramientas*, *Juegos*, and *Sistema*.
-- **4 New SVG Wallpapers**: Added `ios18_solar_glow.svg`, `ipados_deep_ocean.svg`, `cyber_grid_dark.svg`, and `pastel_lavender_mesh.svg` (9 SVG wallpapers total in Pad Settings).
+- **Expanded SVG Wallpaper Collection**: Added `ios18_solar_glow.svg`, `ipados_deep_ocean.svg`, `cyber_grid_dark.svg`, and `pastel_lavender_mesh.svg` alongside the 4 AI digital-art wallpapers.
 
 ### Fixed
 - **Duplicate Safari & App Store Icons**: Fixed duplicate camouflaged icons when multiple browsers or app stores (e.g. Google Play, Aurora Store, LDStore) are installed; now renders a single **Safari** and single **App Store** icon linked to the user's preferred targets in **Pad Settings > Apps Predeterminadas de iOS**.

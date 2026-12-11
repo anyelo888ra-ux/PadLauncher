@@ -1,8 +1,11 @@
 package com.example.launcher.ui
 
 import android.app.Activity
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -28,12 +31,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +69,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     var currentDesktopPage by remember { mutableIntStateOf(0) }
+    var desktopScrollProgress by remember { mutableFloatStateOf(0f) }
     var homeScrollTrigger by remember { mutableIntStateOf(0) }
     var requestedSettingsSection by remember { mutableStateOf(SettingsSection.WALLPAPER) }
 
@@ -83,6 +89,12 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.infoMessages.collect { message ->
+            snackbarHostState.showSnackbar(message = message)
+        }
+    }
+
     BackHandler(enabled = true) {
         when {
             uiState.showUpdateAlert -> viewModel.dismissUpdateAlert()
@@ -91,17 +103,42 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
         }
     }
 
+    val shouldBlurBackdrop = uiState.preferences.parallaxAndBlurEnabled && (
+        uiState.activeOverlay is DesktopOverlay.AppLibrary ||
+            uiState.activeOverlay is DesktopOverlay.ControlCenter
+        )
+    val backdropBlurRadius by animateDpAsState(
+        targetValue = if (shouldBlurBackdrop) 18.dp else 0.dp,
+        animationSpec = tween(durationMillis = 240),
+        label = "desktopFrostedBlur",
+    )
+
     PadLauncherTheme(darkTheme = uiState.preferences.isDarkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 1. Fondo vectorial SVG iOS 18 o degradado dinámico
-            WallpaperCanvas(
-                preset = uiState.currentWallpaper,
-                svgWallpaperAsset = uiState.preferences.svgWallpaperAsset,
-                svgWallpaperLoader = viewModel.svgWallpaperLoader,
-                isDarkMode = uiState.preferences.isDarkMode,
-            )
+            // Capa de fondo y escritorio con desenfoque dinámico al abrir Biblioteca o Centro de Control
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropBlurRadius > 0.dp) {
+                            Modifier.blur(backdropBlurRadius)
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                // 1. Fondo importado, vectorial SVG iOS 18 o degradado dinámico con Parallax
+                WallpaperCanvas(
+                    preset = uiState.currentWallpaper,
+                    svgWallpaperAsset = uiState.preferences.svgWallpaperAsset,
+                    customWallpaperPath = uiState.preferences.customWallpaperPath,
+                    svgWallpaperLoader = viewModel.svgWallpaperLoader,
+                    isDarkMode = uiState.preferences.isDarkMode,
+                    parallaxProgress = desktopScrollProgress,
+                    parallaxEnabled = uiState.preferences.parallaxAndBlurEnabled,
+                )
 
-            // 2. Escritorio principal: Barra de estado + Isla Dinámica + Widgets + Cuadrícula + Dock + Home Bar
+                // 2. Escritorio principal: Barra de estado + Isla Dinámica + Widgets + Cuadrícula + Dock + Home Bar
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -154,6 +191,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                                 isLoading = uiState.isLoadingApps,
                                 homeScrollTrigger = homeScrollTrigger,
                                 onCurrentPageChange = { currentDesktopPage = it },
+                                onScrollProgressChange = { desktopScrollProgress = it },
                                 onOpenPadSettings = {
                                     requestedSettingsSection = SettingsSection.WALLPAPER
                                     viewModel.openOverlay(DesktopOverlay.Settings)
@@ -193,6 +231,7 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                                 isLoading = uiState.isLoadingApps,
                                 homeScrollTrigger = homeScrollTrigger,
                                 onCurrentPageChange = { currentDesktopPage = it },
+                                onScrollProgressChange = { desktopScrollProgress = it },
                                 onOpenPadSettings = {
                                     requestedSettingsSection = SettingsSection.WALLPAPER
                                     viewModel.openOverlay(DesktopOverlay.Settings)
@@ -241,17 +280,18 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                 )
             }
 
-            // Marca de agua discreta persistente si el launcher está desactualizado respecto a GitHub
-            if (uiState.updateStatus.isUpdateAvailable && uiState.activeOverlay == DesktopOverlay.None) {
-                OutdatedLauncherWatermark(
-                    onClick = {
-                        requestedSettingsSection = SettingsSection.SOFTWARE_UPDATE
-                        viewModel.openOverlay(DesktopOverlay.Settings)
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 22.dp, bottom = 18.dp),
-                )
+                // Marca de agua discreta persistente si el launcher está desactualizado respecto a GitHub
+                if (uiState.updateStatus.isUpdateAvailable && uiState.activeOverlay == DesktopOverlay.None) {
+                    OutdatedLauncherWatermark(
+                        onClick = {
+                            requestedSettingsSection = SettingsSection.SOFTWARE_UPDATE
+                            viewModel.openOverlay(DesktopOverlay.Settings)
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 22.dp, bottom = 18.dp),
+                    )
+                }
             }
 
             // 3. Centro de Control desplegable desde la esquina superior derecha
@@ -321,8 +361,10 @@ fun PadLauncherApp(viewModel: LauncherViewModel) {
                     initialSection = requestedSettingsSection,
                     onSelectWallpaper = viewModel::selectWallpaper,
                     onSelectSvgWallpaper = viewModel::selectSvgWallpaper,
+                    onImportGalleryWallpaper = viewModel::importCustomWallpaper,
                     onSetDarkMode = viewModel::setDarkMode,
                     onSetShowDesktopWidgets = viewModel::setShowDesktopWidgets,
+                    onSetParallaxAndBlurEnabled = viewModel::setParallaxAndBlurEnabled,
                     onOpenWeatherApp = { viewModel.openOverlay(DesktopOverlay.Weather) },
                     onTogglePackageHidden = viewModel::setPackageHidden,
                     onSetIosCamouflageEnabled = viewModel::setIosCamouflageEnabled,

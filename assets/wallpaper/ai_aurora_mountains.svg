@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" width="1920" height="1200">
+  <defs>
+    <linearGradient id="skyNight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#030712" />
+      <stop offset="55%" stop-color="#081C2E" />
+      <stop offset="100%" stop-color="#0B2239" />
+    </linearGradient>
+    <linearGradient id="auroraGreen" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0" />
+      <stop offset="35%" stop-color="#34D399" stop-opacity="0.72" />
+      <stop offset="65%" stop-color="#22D3EE" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.45" />
+    </linearGradient>
+    <radialGradient id="auroraGlow" cx="52%" cy="32%" r="50%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.45" />
+      <stop offset="60%" stop-color="#6366F1" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#030712" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mtBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#14324D" />
+      <stop offset="100%" stop-color="#091826" />
+    </linearGradient>
+    <linearGradient id="mtMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0E2236" />
+      <stop offset="100%" stop-color="#06111B" />
+    </linearGradient>
+    <linearGradient id="mtFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07121D" />
+      <stop offset="100%" stop-color="#03070D" />
+    </linearGradient>
+    <filter id="auroraBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="34" />
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1200" fill="url(#skyNight)" />
+  <ellipse cx="960" cy="360" rx="840" ry="340" fill="url(#auroraGlow)" filter="url(#auroraBlur)" />
+
+  <path d="M-80,460 C260,260 540,120 920,240 C1280,350 1560,110 2020,220 L2020,540 C1560,420 1240,620 880,480 C520,340 240,560 -80,620 Z"
+        fill="url(#auroraGreen)" filter="url(#auroraBlur)" opacity="0.9" />
+
+  <g fill="#E2E8F0">
+    <circle cx="220" cy="140" r="2" opacity="0.8" />
+    <circle cx="480" cy="95" r="1.8" opacity="0.7" />
+    <circle cx="710" cy="165" r="2.5" opacity="0.85" />
+    <circle cx="1090" cy="120" r="2" opacity="0.75" />
+    <circle cx="1410" cy="90" r="2.2" opacity="0.8" />
+    <circle cx="1720" cy="150" r="2.6" opacity="0.9" />
+    <circle cx="1580" cy="280" r="1.6" opacity="0.65" />
+    <circle cx="340" cy="310" r="1.8" opacity="0.7" />
+  </g>
+
+  <!-- Minimalist Mountain Layers -->
+  <path d="M0,780 L280,620 L540,730 L880,540 L1220,690 L1580,560 L1920,710 L1920,1200 L0,1200 Z"
+        fill="url(#mtBack)" />
+  <path d="M0,880 L360,720 L680,840 L1040,660 L1380,810 L1720,690 L1920,790 L1920,1200 L0,1200 Z"
+        fill="url(#mtMid)" />
+  <path d="M0,990 L420,860 L790,970 L1180,820 L1560,950 L1920,860 L1920,1200 L0,1200 Z"
+        fill="url(#mtFront)" />
+</svg>

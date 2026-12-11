@@ -94,6 +94,26 @@ object SvgWallpaperCatalog {
             title = "Pastel Lavender",
             subtitle = "Seda lavanda y rosa",
         ),
+        SvgWallpaperItem(
+            fileName = "ai_nebula_horizon.svg",
+            title = "Nebula Horizon AI",
+            subtitle = "Nebulosa cósmica 3D",
+        ),
+        SvgWallpaperItem(
+            fileName = "ai_liquid_titanium.svg",
+            title = "Liquid Titanium AI",
+            subtitle = "Ondas de titanio líquido",
+        ),
+        SvgWallpaperItem(
+            fileName = "ai_aurora_mountains.svg",
+            title = "Aurora Mountains AI",
+            subtitle = "Montañas y aurora boreal",
+        ),
+        SvgWallpaperItem(
+            fileName = "ai_prism_waves.svg",
+            title = "Prism Waves AI",
+            subtitle = "Cristal prismático multicolor",
+        ),
     )
 }
 
@@ -196,6 +216,7 @@ sealed interface DynamicIslandEvent {
 data class LauncherPreferences(
     val wallpaperId: String = WallpaperCatalog.DEFAULT_ID,
     val svgWallpaperAsset: String? = SvgWallpaperCatalog.DEFAULT_SVG,
+    val customWallpaperPath: String? = null,
     val isDarkMode: Boolean = false,
     val hiddenPackages: Set<String> = emptySet(),
     val siriRules: List<SiriTrainingRule> = emptyList(),
@@ -204,6 +225,7 @@ data class LauncherPreferences(
     val preferredBrowserPackage: String? = null,
     val preferredStorePackage: String? = null,
     val showDesktopWidgets: Boolean = true,
+    val parallaxAndBlurEnabled: Boolean = true,
     val weatherCityName: String = "Madrid, España",
     val weatherLatitude: Double = 40.4168,
     val weatherLongitude: Double = -3.7038,

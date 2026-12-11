@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" width="1920" height="1200">
+  <defs>
+    <linearGradient id="tiBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A0A0D" />
+      <stop offset="50%" stop-color="#17161B" />
+      <stop offset="100%" stop-color="#09090C" />
+    </linearGradient>
+    <radialGradient id="tiGlowWarm" cx="58%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#E6C9A8" stop-opacity="0.62" />
+      <stop offset="40%" stop-color="#9A7B5C" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#0A0A0D" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tiRibbon1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2A282D" stop-opacity="0.1" />
+      <stop offset="35%" stop-color="#D8C2A8" stop-opacity="0.78" />
+      <stop offset="60%" stop-color="#FFF5EA" stop-opacity="0.85" />
+      <stop offset="85%" stop-color="#6F675F" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#141418" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="tiRibbon2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1F242D" stop-opacity="0.15" />
+      <stop offset="45%" stop-color="#8C99A8" stop-opacity="0.58" />
+      <stop offset="70%" stop-color="#E5E9F0" stop-opacity="0.62" />
+      <stop offset="100%" stop-color="#0E0E12" stop-opacity="0" />
+    </linearGradient>
+    <filter id="tiBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="32" />
+    </filter>
+    <filter id="tiBlurSoft" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="12" />
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1200" fill="url(#tiBg)" />
+  <ellipse cx="1060" cy="580" rx="780" ry="520" fill="url(#tiGlowWarm)" filter="url(#tiBlur)" />
+
+  <path d="M-120,980 C280,760 540,340 960,460 C1380,580 1580,180 2060,80 L2060,460 C1660,540 1380,920 920,760 C520,620 260,960 -120,1180 Z"
+        fill="url(#tiRibbon1)" filter="url(#tiBlurSoft)" opacity="0.92" />
+
+  <path d="M-80,320 C360,480 680,820 1120,640 C1480,490 1720,760 2040,940 L2040,1220 C1560,980 1320,720 960,880 C560,1060 220,720 -80,560 Z"
+        fill="url(#tiRibbon2)" filter="url(#tiBlur)" opacity="0.72" />
+
+  <path d="M180,1080 C580,680 940,420 1440,560 C1700,630 1860,480 1980,360"
+        fill="none" stroke="#FFF4E6" stroke-width="4" stroke-opacity="0.48" filter="url(#tiBlurSoft)" />
+</svg>

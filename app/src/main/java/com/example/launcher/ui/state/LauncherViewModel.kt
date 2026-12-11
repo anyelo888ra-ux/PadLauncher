@@ -1,8 +1,10 @@
 package com.example.launcher.ui.state
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.launcher.data.preferences.LauncherPreferencesRepository
 import com.example.launcher.data.siri.LocalSiriProcessor
 import com.example.launcher.data.siri.SiriAction
@@ -105,6 +107,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _uiEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
+
+    private val _infoMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val infoMessages: SharedFlow<String> = _infoMessages.asSharedFlow()
 
     private val systemStatusFlow = statusMonitor.observeStatus()
         .stateIn(
@@ -397,12 +402,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         preferencesRepository.setSvgWallpaper(fileName)
     }
 
+    fun importCustomWallpaper(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = svgWallpaperLoader.importCustomWallpaper(uri)
+            if (savedPath != null) {
+                preferencesRepository.setCustomWallpaperPath(savedPath)
+            } else {
+                _infoMessages.tryEmit(appContext.getString(R.string.settings_wallpaper_import_error))
+            }
+        }
+    }
+
     fun setDarkMode(enabled: Boolean) {
         preferencesRepository.setDarkMode(enabled)
     }
 
     fun setShowDesktopWidgets(enabled: Boolean) {
         preferencesRepository.setShowDesktopWidgets(enabled)
+    }
+
+    fun setParallaxAndBlurEnabled(enabled: Boolean) {
+        preferencesRepository.setParallaxAndBlurEnabled(enabled)
     }
 
     fun setPackageHidden(packageName: String, hidden: Boolean) {

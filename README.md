@@ -37,6 +37,7 @@
 - **Integrated Weather App (`Clima`)**: Powered by the free, keyless **Open-Meteo** API with city search, current metrics (temperature, feels like, humidity, wind speed), hourly forecast, and weather-reactive gradients.
 - **Siri powered by PadAI Core (`< 5 MB`, CPU-only)**: Pure-Kotlin offline NLP engine using semantic keyword/synonym matching, Levenshtein fuzzy search, arithmetic evaluation (`"cuánto es 25 * 4"`), weather/system/app commands (`"abre YouTube"`), and an **"Entrenar IA"** tab with local `.json` training export/import.
 - **Interactive Dynamic Island & Swipe App Library**: Top-bar Dynamic Island animates for charger events, volume changes, and Siri activation; swiping to the last desktop page opens the categorized **App Library** (*Internet, Tools, Games, System*).
+- **AI-Art SVG Wallpapers, Gallery Importer & Parallax Blur**: Includes 13 bundled vector wallpapers (featuring 4 AI digital-art 3D wave & landscape SVGs), a local **Gallery PNG/JPG importer** (`Pad Settings > Fondo de pantalla`), smooth horizontal wallpaper **Parallax**, and dynamic **Frosted Blur** behind App Library and Control Center (`Pad Settings > Pantalla de Inicio y Widgets`).
 - **Integrated iPhone-style Camera (`Cámara`)**: CameraX viewfinder with **FOTO**, **RETRATO**, **VÍVIDO** modes, front/back switch, flash, and **ProRAW / Estilo iPhone** gallery capture.
 - **Official GitHub Update Checker**: Anti-tamper release verification against `anyelo888ra-ux/PadLauncher` with corner watermark and one-tap official download.
 
@@ -53,6 +54,10 @@
 | iPadOS Deep Ocean | Cyber Grid Dark | Pastel Lavender Mesh |
 | :---: | :---: | :---: |
 | <img src="assets/wallpaper/ipados_deep_ocean.svg" alt="iPadOS Deep Ocean" width="240" /> | <img src="assets/wallpaper/cyber_grid_dark.svg" alt="Cyber Grid Dark" width="240" /> | <img src="assets/wallpaper/pastel_lavender_mesh.svg" alt="Pastel Lavender Mesh" width="240" /> |
+
+| Nebula Horizon AI | Liquid Titanium AI | Aurora Mountains AI | Prism Waves AI |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/wallpaper/ai_nebula_horizon.svg" alt="Nebula Horizon AI" width="180" /> | <img src="assets/wallpaper/ai_liquid_titanium.svg" alt="Liquid Titanium AI" width="180" /> | <img src="assets/wallpaper/ai_aurora_mountains.svg" alt="Aurora Mountains AI" width="180" /> | <img src="assets/wallpaper/ai_prism_waves.svg" alt="Prism Waves AI" width="180" /> |
 
 ### Installation & Build
 
@@ -78,7 +83,8 @@
 - **App Integrada "Clima" (Open-Meteo)**: Pronóstico gratuito sin API Key con buscador de ciudades, sensación térmica, humedad, viento, pronóstico por horas y degradados dinámicos según el tiempo.
 - **Siri con Motor PadAI Core (`< 5 MB`, 100% CPU)**: Motor NLP local en Kotlin puro con coincidencia semántica por sinónimos, cálculos matemáticos (`"cuánto es 25 * 4"`), apertura de apps (`"abre YouTube"`), consulta de clima y pestaña **"Entrenar IA"** con exportación/importación `.json`.
 - **Isla Dinámica y Biblioteca de Apps al Deslizar**: Cápsula interactiva superior para cargador, volumen y Siri, más una última página en el escritorio con categorías automáticas (*Internet, Herramientas, Juegos, Sistema*).
-- **Cámara Estilo iPhone, 9 Fondos SVG y Verificador Oficial en GitHub**.
+- **13 Fondos SVG (Arte Digital IA), Importador de Galería y Efecto Parallax/Desenfoque**: 4 nuevos fondos estilo arte digital IA (`ai_nebula_horizon`, `ai_liquid_titanium`, `ai_aurora_mountains`, `ai_prism_waves`), botón **"Importar imagen desde Galería"** para PNG/JPG locales y efecto Parallax + Desenfoque Dinámico activable en **Pad Settings > Pantalla de Inicio y Widgets**.
+- **Cámara Estilo iPhone y Verificador Oficial en GitHub**.
 
 ### Documentación del Proyecto
 

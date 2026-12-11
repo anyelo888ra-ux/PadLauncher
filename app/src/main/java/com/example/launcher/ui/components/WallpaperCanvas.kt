@@ -1,6 +1,9 @@
 package com.example.launcher.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,39 +21,76 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import com.example.launcher.data.wallpaper.SvgWallpaperLoader
 import com.example.launcher.domain.model.WallpaperPreset
 
 /**
  * Fondo de pantalla dinámico estilo iOS 18 / iPadOS 18.
- * Soporta tanto los fondos vectoriales SVG de assets/wallpapers/ como los degradados dinámicos.
+ * Soporta imágenes importadas de Galería (PNG/JPG), fondos vectoriales SVG de assets/wallpapers/
+ * y degradados dinámicos, con efecto Parallax horizontal al deslizar páginas del escritorio.
  */
 @Composable
 fun WallpaperCanvas(
     preset: WallpaperPreset,
     svgWallpaperAsset: String?,
+    customWallpaperPath: String?,
     svgWallpaperLoader: SvgWallpaperLoader,
     isDarkMode: Boolean,
+    parallaxProgress: Float = 0f,
+    parallaxEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    var customBitmap by remember(customWallpaperPath) { mutableStateOf<ImageBitmap?>(null) }
     var svgBitmap by remember(svgWallpaperAsset) { mutableStateOf<ImageBitmap?>(null) }
 
-    LaunchedEffect(svgWallpaperAsset) {
-        svgBitmap = if (!svgWallpaperAsset.isNullOrBlank()) {
+    LaunchedEffect(customWallpaperPath) {
+        customBitmap = if (!customWallpaperPath.isNullOrBlank()) {
+            svgWallpaperLoader.loadCustomWallpaperBitmap(customWallpaperPath, 1920)
+        } else {
+            null
+        }
+    }
+
+    LaunchedEffect(svgWallpaperAsset, customWallpaperPath) {
+        svgBitmap = if (customWallpaperPath.isNullOrBlank() && !svgWallpaperAsset.isNullOrBlank()) {
             svgWallpaperLoader.loadSvgBitmap(svgWallpaperAsset, 1600, 1000)
         } else {
             null
         }
     }
 
-    if (svgBitmap != null) {
+    val targetParallax = if (parallaxEnabled) parallaxProgress.coerceIn(0f, 1f) else 0.5f
+    val animatedParallax by animateFloatAsState(
+        targetValue = targetParallax,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "wallpaperParallax",
+    )
+
+    val parallaxModifier = Modifier
+        .fillMaxSize()
+        .graphicsLayer {
+            if (parallaxEnabled) {
+                scaleX = 1.09f
+                scaleY = 1.09f
+                translationX = (0.5f - animatedParallax) * 72.dp.toPx()
+            } else {
+                scaleX = 1f
+                scaleY = 1f
+                translationX = 0f
+            }
+        }
+
+    val activeBitmap = customBitmap ?: svgBitmap
+    if (activeBitmap != null) {
         Box(modifier = modifier.fillMaxSize()) {
             Image(
-                bitmap = svgBitmap!!,
+                bitmap = activeBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = parallaxModifier,
             )
             if (isDarkMode) {
                 Box(
@@ -82,6 +122,7 @@ fun WallpaperCanvas(
     )
 
     val orbAlpha = if (isDarkMode) 0.28f else 0.40f
+    val parallaxOffsetFactor = if (parallaxEnabled) (0.5f - animatedParallax) * 0.12f else 0f
 
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRect(
@@ -98,11 +139,11 @@ fun WallpaperCanvas(
                     preset.orbPrimary.copy(alpha = orbAlpha),
                     preset.orbPrimary.copy(alpha = 0f),
                 ),
-                center = Offset(size.width * 0.82f, size.height * 0.22f),
+                center = Offset(size.width * (0.82f + parallaxOffsetFactor), size.height * 0.22f),
                 radius = size.maxDimension * 0.55f,
             ),
             radius = size.maxDimension * 0.55f,
-            center = Offset(size.width * 0.82f, size.height * 0.22f),
+            center = Offset(size.width * (0.82f + parallaxOffsetFactor), size.height * 0.22f),
         )
 
         drawCircle(
@@ -111,11 +152,11 @@ fun WallpaperCanvas(
                     preset.orbSecondary.copy(alpha = orbAlpha * 0.85f),
                     preset.orbSecondary.copy(alpha = 0f),
                 ),
-                center = Offset(size.width * 0.18f, size.height * 0.78f),
+                center = Offset(size.width * (0.18f + parallaxOffsetFactor * 1.4f), size.height * 0.78f),
                 radius = size.maxDimension * 0.50f,
             ),
             radius = size.maxDimension * 0.50f,
-            center = Offset(size.width * 0.18f, size.height * 0.78f),
+            center = Offset(size.width * (0.18f + parallaxOffsetFactor * 1.4f), size.height * 0.78f),
         )
     }
 }

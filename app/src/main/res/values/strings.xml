@@ -118,6 +118,12 @@
     <string name="settings_update_available_body">Hay una nueva versión oficial (%1$s) de PadLauncher disponible. Por seguridad contra archivos modificados o virus, descárgala únicamente desde el repositorio oficial en GitHub.</string>
     <string name="settings_update_later">Más tarde</string>
     <string name="watermark_outdated">PadLauncher desactualizado - Ve a Pad Settings &gt; Actualizar</string>
-    <string name="settings_wallpaper_svg_section">Galería SVG iOS 18 / iPadOS 18</string>
+    <string name="settings_wallpaper_svg_section">Galería SVG iOS 18 / iPadOS 18 &amp; Arte Digital IA</string>
     <string name="settings_wallpaper_gradients_section">Degradados Dinámicos</string>
+    <string name="settings_wallpaper_import_gallery">Importar imagen desde Galería</string>
+    <string name="settings_wallpaper_custom_title">Imagen importada de Galería</string>
+    <string name="settings_wallpaper_custom_subtitle">Guardada localmente en el dispositivo</string>
+    <string name="settings_wallpaper_import_error">No se pudo importar la imagen seleccionada</string>
+    <string name="settings_parallax_blur_toggle">Efecto Parallax y Desenfoque Dinámico</string>
+    <string name="settings_parallax_blur_desc">Desplaza el fondo suavemente al deslizar páginas y aplica desenfoque cristalino al abrir Centro de Control o Biblioteca.</string>
 </resources>

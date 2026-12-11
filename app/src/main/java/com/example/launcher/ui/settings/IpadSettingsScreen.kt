@@ -1,5 +1,8 @@
 package com.example.launcher.ui.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -130,8 +134,10 @@ fun IpadSettingsScreen(
     initialSection: SettingsSection = SettingsSection.WALLPAPER,
     onSelectWallpaper: (String) -> Unit,
     onSelectSvgWallpaper: (String) -> Unit,
+    onImportGalleryWallpaper: (Uri) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
     onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onSetParallaxAndBlurEnabled: (Boolean) -> Unit,
     onOpenWeatherApp: () -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
     onSetIosCamouflageEnabled: (Boolean) -> Unit,
@@ -234,8 +240,10 @@ fun IpadSettingsScreen(
                             onHiddenAppsSearchChange = { hiddenAppsSearch = it },
                             onSelectWallpaper = onSelectWallpaper,
                             onSelectSvgWallpaper = onSelectSvgWallpaper,
+                            onImportGalleryWallpaper = onImportGalleryWallpaper,
                             onSetDarkMode = onSetDarkMode,
                             onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                            onSetParallaxAndBlurEnabled = onSetParallaxAndBlurEnabled,
                             onOpenWeatherApp = onOpenWeatherApp,
                             onTogglePackageHidden = onTogglePackageHidden,
                             onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
@@ -282,8 +290,10 @@ fun IpadSettingsScreen(
                             onHiddenAppsSearchChange = { hiddenAppsSearch = it },
                             onSelectWallpaper = onSelectWallpaper,
                             onSelectSvgWallpaper = onSelectSvgWallpaper,
+                            onImportGalleryWallpaper = onImportGalleryWallpaper,
                             onSetDarkMode = onSetDarkMode,
                             onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                            onSetParallaxAndBlurEnabled = onSetParallaxAndBlurEnabled,
                             onOpenWeatherApp = onOpenWeatherApp,
                             onTogglePackageHidden = onTogglePackageHidden,
                             onSetIosCamouflageEnabled = onSetIosCamouflageEnabled,
@@ -650,8 +660,10 @@ private fun SettingsDetailPane(
     onHiddenAppsSearchChange: (String) -> Unit,
     onSelectWallpaper: (String) -> Unit,
     onSelectSvgWallpaper: (String) -> Unit,
+    onImportGalleryWallpaper: (Uri) -> Unit,
     onSetDarkMode: (Boolean) -> Unit,
     onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onSetParallaxAndBlurEnabled: (Boolean) -> Unit,
     onOpenWeatherApp: () -> Unit,
     onTogglePackageHidden: (String, Boolean) -> Unit,
     onSetIosCamouflageEnabled: (Boolean) -> Unit,
@@ -668,16 +680,19 @@ private fun SettingsDetailPane(
             SettingsSection.HOME_WIDGETS -> HomeWidgetsSettingsPane(
                 preferences = preferences,
                 onSetShowDesktopWidgets = onSetShowDesktopWidgets,
+                onSetParallaxAndBlurEnabled = onSetParallaxAndBlurEnabled,
                 onOpenWeatherApp = onOpenWeatherApp,
             )
 
             SettingsSection.WALLPAPER -> WallpaperSettingsPane(
                 selectedWallpaperId = preferences.wallpaperId,
                 selectedSvgAsset = preferences.svgWallpaperAsset,
+                customWallpaperPath = preferences.customWallpaperPath,
                 svgWallpaperLoader = svgWallpaperLoader,
                 isDarkMode = preferences.isDarkMode,
                 onSelectWallpaper = onSelectWallpaper,
                 onSelectSvgWallpaper = onSelectSvgWallpaper,
+                onImportGalleryWallpaper = onImportGalleryWallpaper,
             )
 
             SettingsSection.APPEARANCE -> AppearanceSettingsPane(
@@ -723,6 +738,7 @@ private fun SettingsDetailPane(
 private fun HomeWidgetsSettingsPane(
     preferences: LauncherPreferences,
     onSetShowDesktopWidgets: (Boolean) -> Unit,
+    onSetParallaxAndBlurEnabled: (Boolean) -> Unit,
     onOpenWeatherApp: () -> Unit,
 ) {
     val greenAccent = if (preferences.isDarkMode) AppleGreenDark else AppleGreenLight
@@ -773,6 +789,48 @@ private fun HomeWidgetsSettingsPane(
                     checkedTrackColor = greenAccent,
                 ),
                 modifier = Modifier.testTag("settings_widgets_switch"),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_parallax_blur_toggle),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_parallax_blur_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = preferences.parallaxAndBlurEnabled,
+                onCheckedChange = onSetParallaxAndBlurEnabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = greenAccent,
+                ),
+                modifier = Modifier.testTag("settings_parallax_blur_switch"),
             )
         }
 
@@ -837,25 +895,59 @@ private fun HomeWidgetsSettingsPane(
 private fun WallpaperSettingsPane(
     selectedWallpaperId: String,
     selectedSvgAsset: String?,
+    customWallpaperPath: String?,
     svgWallpaperLoader: SvgWallpaperLoader,
     isDarkMode: Boolean,
     onSelectWallpaper: (String) -> Unit,
     onSelectSvgWallpaper: (String) -> Unit,
+    onImportGalleryWallpaper: (Uri) -> Unit,
 ) {
     val accentBlue = if (isDarkMode) AppleBlueDark else AppleBlueLight
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            onImportGalleryWallpaper(uri)
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(R.string.settings_wallpaper_header),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.settings_wallpaper_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_header),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(
+                onClick = { galleryLauncher.launch("image/*") },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentBlue,
+                    contentColor = Color.White,
+                ),
+                modifier = Modifier.testTag("wallpaper_import_gallery_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AddPhotoAlternate,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.settings_wallpaper_import_gallery))
+            }
+        }
         Spacer(modifier = Modifier.height(14.dp))
 
         LazyVerticalGrid(
@@ -865,6 +957,17 @@ private fun WallpaperSettingsPane(
             contentPadding = PaddingValues(bottom = 12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (!customWallpaperPath.isNullOrBlank()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    CustomWallpaperPreviewCard(
+                        filePath = customWallpaperPath,
+                        svgWallpaperLoader = svgWallpaperLoader,
+                        accentColor = accentBlue,
+                        onPickNew = { galleryLauncher.launch("image/*") },
+                    )
+                }
+            }
+
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = stringResource(R.string.settings_wallpaper_svg_section),
@@ -880,7 +983,7 @@ private fun WallpaperSettingsPane(
                 SvgWallpaperPreviewCard(
                     item = item,
                     svgWallpaperLoader = svgWallpaperLoader,
-                    isSelected = selectedSvgAsset == item.fileName,
+                    isSelected = customWallpaperPath.isNullOrBlank() && selectedSvgAsset == item.fileName,
                     accentColor = accentBlue,
                     onClick = { onSelectSvgWallpaper(item.fileName) },
                 )
@@ -902,12 +1005,80 @@ private fun WallpaperSettingsPane(
                 WallpaperPreviewCard(
                     preset = preset,
                     isDarkMode = isDarkMode,
-                    isSelected = selectedSvgAsset == null && preset.id == selectedWallpaperId,
+                    isSelected = customWallpaperPath.isNullOrBlank() &&
+                        selectedSvgAsset == null &&
+                        preset.id == selectedWallpaperId,
                     accentColor = accentBlue,
                     onClick = { onSelectWallpaper(preset.id) },
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CustomWallpaperPreviewCard(
+    filePath: String,
+    svgWallpaperLoader: SvgWallpaperLoader,
+    accentColor: Color,
+    onPickNew: () -> Unit,
+) {
+    val cardShape = RoundedCornerShape(18.dp)
+    var previewBitmap by remember(filePath) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(filePath) {
+        previewBitmap = svgWallpaperLoader.loadCustomWallpaperBitmap(filePath, 600)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(2.5.dp, accentColor, cardShape)
+            .clickable(onClick = onPickNew)
+            .padding(12.dp)
+            .testTag("custom_wallpaper_preview_card"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(124.dp)
+                .height(74.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (previewBitmap != null) {
+                Image(
+                    bitmap = previewBitmap!!,
+                    contentDescription = stringResource(R.string.settings_wallpaper_custom_title),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_wallpaper_custom_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.settings_wallpaper_custom_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = accentColor,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 

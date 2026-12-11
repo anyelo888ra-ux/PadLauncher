@@ -39,6 +39,8 @@ class LauncherPreferencesRepository(context: Context) {
         } else {
             SvgWallpaperCatalog.DEFAULT_SVG
         }
+        val customWallpaperPath = prefs.getString(KEY_CUSTOM_WALLPAPER_PATH, null)
+            ?.takeIf { it.isNotBlank() }
         val isDarkMode = prefs.getBoolean(KEY_DARK_MODE, false)
         val hiddenPackages = prefs.getStringSet(KEY_HIDDEN_PACKAGES, emptySet())
             ?.toSet()
@@ -49,6 +51,7 @@ class LauncherPreferencesRepository(context: Context) {
         val preferredBrowser = prefs.getString(KEY_PREFERRED_BROWSER, null)?.takeIf { it.isNotBlank() }
         val preferredStore = prefs.getString(KEY_PREFERRED_STORE, null)?.takeIf { it.isNotBlank() }
         val showDesktopWidgets = prefs.getBoolean(KEY_SHOW_WIDGETS, true)
+        val parallaxAndBlurEnabled = prefs.getBoolean(KEY_PARALLAX_BLUR_ENABLED, true)
         val weatherCity = prefs.getString(KEY_WEATHER_CITY, "Madrid, España") ?: "Madrid, España"
         val weatherLat = prefs.getFloat(KEY_WEATHER_LAT, 40.4168f).toDouble()
         val weatherLon = prefs.getFloat(KEY_WEATHER_LON, -3.7038f).toDouble()
@@ -56,6 +59,7 @@ class LauncherPreferencesRepository(context: Context) {
         return LauncherPreferences(
             wallpaperId = wallpaperId,
             svgWallpaperAsset = svgWallpaper,
+            customWallpaperPath = customWallpaperPath,
             isDarkMode = isDarkMode,
             hiddenPackages = hiddenPackages,
             siriRules = siriRules,
@@ -64,6 +68,7 @@ class LauncherPreferencesRepository(context: Context) {
             preferredBrowserPackage = preferredBrowser,
             preferredStorePackage = preferredStore,
             showDesktopWidgets = showDesktopWidgets,
+            parallaxAndBlurEnabled = parallaxAndBlurEnabled,
             weatherCityName = weatherCity,
             weatherLatitude = weatherLat,
             weatherLongitude = weatherLon,
@@ -74,17 +79,46 @@ class LauncherPreferencesRepository(context: Context) {
         prefs.edit()
             .putString(KEY_WALLPAPER_ID, wallpaperId)
             .putString(KEY_SVG_WALLPAPER, "")
+            .remove(KEY_CUSTOM_WALLPAPER_PATH)
             .apply()
         _preferences.update {
-            it.copy(wallpaperId = wallpaperId, svgWallpaperAsset = null)
+            it.copy(
+                wallpaperId = wallpaperId,
+                svgWallpaperAsset = null,
+                customWallpaperPath = null,
+            )
         }
     }
 
     fun setSvgWallpaper(fileName: String) {
         prefs.edit()
             .putString(KEY_SVG_WALLPAPER, fileName)
+            .remove(KEY_CUSTOM_WALLPAPER_PATH)
             .apply()
-        _preferences.update { it.copy(svgWallpaperAsset = fileName) }
+        _preferences.update {
+            it.copy(
+                svgWallpaperAsset = fileName,
+                customWallpaperPath = null,
+            )
+        }
+    }
+
+    fun setCustomWallpaperPath(path: String?) {
+        val cleanPath = path?.takeIf { it.isNotBlank() }
+        prefs.edit().apply {
+            if (cleanPath != null) {
+                putString(KEY_CUSTOM_WALLPAPER_PATH, cleanPath)
+                putString(KEY_SVG_WALLPAPER, "")
+            } else {
+                remove(KEY_CUSTOM_WALLPAPER_PATH)
+            }
+        }.apply()
+        _preferences.update {
+            it.copy(
+                customWallpaperPath = cleanPath,
+                svgWallpaperAsset = if (cleanPath != null) null else it.svgWallpaperAsset,
+            )
+        }
     }
 
     fun setDarkMode(enabled: Boolean) {
@@ -95,6 +129,11 @@ class LauncherPreferencesRepository(context: Context) {
     fun setShowDesktopWidgets(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_SHOW_WIDGETS, enabled).apply()
         _preferences.update { it.copy(showDesktopWidgets = enabled) }
+    }
+
+    fun setParallaxAndBlurEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PARALLAX_BLUR_ENABLED, enabled).apply()
+        _preferences.update { it.copy(parallaxAndBlurEnabled = enabled) }
     }
 
     fun setWeatherLocation(cityName: String, latitude: Double, longitude: Double) {
@@ -225,6 +264,7 @@ class LauncherPreferencesRepository(context: Context) {
         private const val PREFS_NAME = "pad_launcher_prefs"
         private const val KEY_WALLPAPER_ID = "key_wallpaper_id"
         private const val KEY_SVG_WALLPAPER = "key_svg_wallpaper"
+        private const val KEY_CUSTOM_WALLPAPER_PATH = "key_custom_wallpaper_path"
         private const val KEY_DARK_MODE = "key_dark_mode"
         private const val KEY_HIDDEN_PACKAGES = "key_hidden_packages"
         private const val KEY_SIRI_RULES = "key_siri_rules"
@@ -233,6 +273,7 @@ class LauncherPreferencesRepository(context: Context) {
         private const val KEY_PREFERRED_BROWSER = "key_preferred_browser"
         private const val KEY_PREFERRED_STORE = "key_preferred_store"
         private const val KEY_SHOW_WIDGETS = "key_show_widgets"
+        private const val KEY_PARALLAX_BLUR_ENABLED = "key_parallax_blur_enabled"
         private const val KEY_WEATHER_CITY = "key_weather_city"
         private const val KEY_WEATHER_LAT = "key_weather_lat"
         private const val KEY_WEATHER_LON = "key_weather_lon"

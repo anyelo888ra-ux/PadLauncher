@@ -13,6 +13,7 @@ import com.example.launcher.domain.model.CamouflageRole
 import com.example.launcher.domain.model.InstalledApp
 import com.example.launcher.domain.model.LauncherPreferences
 import com.example.launcher.domain.model.SiriTrainingRule
+import com.example.launcher.domain.model.SvgWallpaperCatalog
 import com.example.launcher.domain.model.SystemStatus
 import com.example.launcher.domain.model.WeatherCondition
 import com.example.launcher.domain.model.WeatherState
@@ -76,6 +77,24 @@ class ExampleRobolectricTest {
         freshRepo.setWallpaper("aurora_boreal")
         assertEquals("aurora_boreal", freshRepo.preferences.value.wallpaperId)
         assertNull(freshRepo.preferences.value.svgWallpaperAsset)
+
+        freshRepo.setCustomWallpaperPath("/data/user/0/custom/wallpaper.img")
+        freshRepo.setParallaxAndBlurEnabled(false)
+        val afterCustomRepo = LauncherPreferencesRepository(context)
+        assertEquals("/data/user/0/custom/wallpaper.img", afterCustomRepo.preferences.value.customWallpaperPath)
+        assertNull(afterCustomRepo.preferences.value.svgWallpaperAsset)
+        assertFalse(afterCustomRepo.preferences.value.parallaxAndBlurEnabled)
+
+        afterCustomRepo.setSvgWallpaper("ai_nebula_horizon.svg")
+        assertNull(afterCustomRepo.preferences.value.customWallpaperPath)
+        assertEquals("ai_nebula_horizon.svg", afterCustomRepo.preferences.value.svgWallpaperAsset)
+
+        val svgFiles = SvgWallpaperCatalog.items.map { it.fileName }
+        assertEquals(13, svgFiles.size)
+        assertTrue("ai_nebula_horizon.svg" in svgFiles)
+        assertTrue("ai_liquid_titanium.svg" in svgFiles)
+        assertTrue("ai_aurora_mountains.svg" in svgFiles)
+        assertTrue("ai_prism_waves.svg" in svgFiles)
     }
 
     @Test
